@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Campaña de aceituna</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f4ec;--cd:#fffdf7;--ink:#26301a;--mu:#6b705c;--ln:#e2dfd0;--ac:#4d6b1f;--aci:#fff;--dg:#a33a2a;--soft:#eef0df;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14170f;--cd:#1d2216;--ink:#ecefdf;--mu:#9aa089;--ln:#2f3626;--ac:#a6c75a;--aci:#14170f;--dg:#e07a68;--soft:#262d1c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14170f;--cd:#1d2216;--ink:#ecefdf;--mu:#9aa089;--ln:#2f3626;--ac:#a6c75a;--aci:#14170f;--dg:#e07a68;--soft:#262d1c;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:96px}
+#app{max-width:720px;margin:0 auto;padding:14px}
+h1{font:700 22px Georgia,"Times New Roman",serif;margin:2px 0 10px}
+h2{font:700 16px Georgia,serif;margin:0 0 8px}
+.card{background:var(--cd);border:1px solid var(--ln);border-radius:14px;padding:12px;margin:0 0 12px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{min-width:0}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+label{display:block;font-size:12px;color:var(--mu)}
+input,select{width:100%;font:16px inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ln);border-radius:9px;padding:9px 8px;margin-top:2px}
+.btn{background:var(--ac);color:var(--aci);border:0;border-radius:10px;padding:11px 14px;font:600 15px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
+.btn.o{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+.btn.d{background:transparent;color:var(--dg);border:1px solid var(--dg)}
+.x{background:none;border:0;color:var(--mu);font-size:16px;padding:6px 8px;cursor:pointer}
+.x.arm{color:var(--dg);font-weight:700;font-size:13px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.st{background:var(--cd);border:1px solid var(--ln);border-radius:14px;padding:10px 12px}
+.st span{font-size:12px;color:var(--mu);display:block}
+.st b{font:700 20px Georgia,serif}
+.st.hl{background:var(--ac);color:var(--aci);border-color:var(--ac)}.st.hl span{color:inherit;opacity:.8}
+.neg{color:var(--dg)}.st.hl .neg{color:inherit}
+.tw{overflow-x:auto;margin:0 -4px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-size:12px;color:var(--mu);text-align:left;font-weight:600;padding:4px}
+td{padding:3px 4px;vertical-align:middle}
+td input,td select{margin:0;padding:7px 6px;font-size:15px}
+tfoot td{font-weight:700;border-top:2px solid var(--ln);padding-top:8px}
+.r{text-align:right;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{background:var(--soft);border-radius:99px;padding:3px 4px 3px 11px;font-size:13px;display:inline-flex;align-items:center}
+.chip .x{padding:2px 7px;font-size:13px}
+.bar{display:grid;grid-template-columns:90px 1fr auto;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.bar i{display:block;height:10px;border-radius:6px;background:var(--ac)}
+.big{font-size:14px;color:var(--mu);margin:6px 0}.big b{font:700 26px Georgia,serif;color:var(--ink)}
+.mu{color:var(--mu);font-size:13px}
+.empty{color:var(--mu);text-align:center;padding:14px 0;font-size:14px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--cd);border-top:1px solid var(--ln);display:grid;grid-template-columns:repeat(7,1fr);padding:6px 1px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{background:none;border:0;color:var(--mu);font:600 10px inherit;font-family:inherit;padding:6px 0;cursor:pointer;border-radius:10px}
+nav button span{display:block;font-size:18px}
+nav button.on{color:var(--ac);background:var(--soft)}
+textarea{width:100%;min-height:70px;font:12px monospace;background:var(--bg);color:var(--ink);border:1px solid var(--ln);border-radius:9px;padding:8px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig={apiKey:"AIzaSyC_n6o44Z5Iw0-5hyQNcnwO5wpNVlVAE2k",authDomain:"campanadeaceitunas-992c6.firebaseapp.com",projectId:"campanadeaceitunas-992c6",storageBucket:"campanadeaceitunas-992c6.firebasestorage.app",messagingSenderId:"931559036187",appId:"1:931559036187:web:0d26fcee74e46971fc6fbe"};
+const KEY='campanas_aceituna_v1';
+const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
+const NUMF=['kg','rend','amount','price','jornal','sacos','precio','olivos','ingOver'];
+const $=s=>document.querySelector(s);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
+const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+const fm=n=>n.toLocaleString('es-ES',{maximumFractionDigits:2});
+const eur=n=>n.toLocaleString('es-ES',{style:'currency',currency:'EUR'});
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+const fdate=d=>d?d.split('-').reverse().join('/'):'';
+let S,tab='res',armed=null,adding=false,lastDate='',lastParcel='';
+
+function newCamp(name,from){return{id:uid(),name,price:3.56,jornal:0,
+ parcels:from?[...from.parcels]:['Laguna','Cabaña','Habanero','Lagunillas'],
+ olivos:from?{...from.olivos}:{Laguna:65,Cabaña:95,Habanero:190,Lagunillas:170},
+ workers:(from?from.workers.map(w=>w.name):['Raul','Noelia','Antonio G','Keba']).map(n=>({id:uid(),name:n,days:[]})),
+ kilos:[],gastos:[],abonos:[],fuera:[],pac:[]}}
+function norm(c){c.pac=c.pac||[];c.abonos=c.abonos||[];c.fuera=c.fuera||[];if(!c.olivos){c.olivos={};const d={Laguna:65,Cabaña:95,Habanero:190,Lagunillas:170};c.parcels.forEach(p=>{if(d[p])c.olivos[p]=d[p]})}}
+function seed2526(){
+ const k=[['2025-12-07','Cabaña',408,'A 30125',19],['2025-12-08','Cabaña',294,'A 20011',18],['2025-12-27','Cabaña',129,'R 30299',19],['2025-12-27','Laguna',460,'A 30306',17],['2025-12-08','Laguna',762,'A 20117',19],['2026-01-06','Laguna',153,'A 30423',18],['2026-02-20','Lagunillas',730,'R 70668',17],['2026-02-21','Lagunillas',813,'R 70691',19],['2026-02-23','Lagunillas',404,'R 70745',17]].map(r=>({id:uid(),date:r[0],parcel:r[1],kg:r[2],sample:r[3],rend:r[4]}));
+ const J=['2025-12-07','2025-12-08','2025-12-27','2026-01-03'];
+ const w=[['Papa',J],['Raul',J],['Noelia',J],['Antonio G',[]],['Keba',[]],['Django',[]],['Antonio',[]]].map(x=>({id:uid(),name:x[0],days:[...x[1]]}));
+ const ab=[['Laguna',175,0.6,105],['Cabaña',275,0.6,165],['Habanero',400,0.7,280],['Lagunillas',650,0.6,390]].map(r=>({id:uid(),date:'',parcel:r[0],sacos:r[1],precio:r[2],amount:r[3]}));
+ const gs=[['Gomas',30,''],['Tala',177,''],['Arreglo cuba',320,''],['Líquido cuba',240,''],['Riesgos laborales',75.02,''],['Líquido curar hierba',59,''],['Aproliva',35,'Aproliva leña']];
+ const g=gs.map(r=>({id:uid(),date:'',cat:r[0],parcel:'',note:r[2],amount:r[1]}))
+  .concat([30,30,30,30,30,20,20].map(a=>({id:uid(),date:'',cat:'Gasolina coche',parcel:'',note:'',amount:a})))
+  .concat([7.11,7.11,7.11,7.11,7.11,14,14].map(a=>({id:uid(),date:'',cat:'Gasolina máquina',parcel:'',note:'',amount:a})));
+ let c=S.camps.find(x=>/25\/26/.test(x.name));
+ if(c&&(c.kilos.length||c.gastos.length||c.abonos.length))return;
+ if(!c){c=newCamp('Campaña 25/26');S.camps.unshift(c)}
+ Object.assign(c,{workers:w,kilos:k,abonos:ab,gastos:g,fuera:[]});S.cur=c.id}
+function load(){load0();if(!S.s2526){seed2526();S.s2526=true;save()}}
+function load0(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&o.camps&&o.camps.length){S=o;S.camps.forEach(norm);return}}}catch(e){}
+ const c=newCamp('Campaña 26/27');S={cur:c.id,camps:[c]}}
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(),fs=firebase.firestore();
+let USER=null,authReady=false,synced=false,pushed={},ptimer=null,busy=false,again=false,syncMsg='';
+const colRef=()=>fs.collection('users').doc(USER.uid).collection('campanas');
+function setSync(m){syncMsg=m;const e=document.getElementById('sync');if(e)e.textContent=m}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}schedulePush()}
+function schedulePush(){if(!USER||!synced)return;setSync('☁️ Guardando…');clearTimeout(ptimer);ptimer=setTimeout(push,700)}
+async function push(){if(busy){again=true;return}busy=true;
+ try{const ids=new Set(S.camps.map(c=>c.id));
+  for(let i=0;i<S.camps.length;i++){const c=S.camps[i],j=JSON.stringify({...c,ord:i});
+   if(pushed[c.id]!==j){await colRef().doc(c.id).set(JSON.parse(j));pushed[c.id]=j}}
+  for(const id of Object.keys(pushed)){if(!ids.has(id)){await colRef().doc(id).delete();delete pushed[id]}}
+  setSync('☁️ Guardado en la nube')}
+ catch(e){setSync('⚠️ No se pudo guardar en Firebase ('+(e.code||'error')+'). Sigue guardado en este dispositivo')}
+ busy=false;if(again){again=false;schedulePush()}}
+async function initSync(){try{
+ setSync('☁️ Conectando…');
+ const snap=await colRef().get();
+ if(snap.metadata.fromCache){setSync('⚠️ Sin conexión con Firebase. Datos solo en este dispositivo');return}
+ if(snap.empty){synced=true;pushed={};await push()}
+ else{const cs=snap.docs.map(d=>JSON.parse(JSON.stringify(d.data()))).sort((a,b)=>(a.ord||0)-(b.ord||0));
+  cs.forEach(norm);S.camps=cs;S.s2526=true;pushed={};cs.forEach(c=>pushed[c.id]=JSON.stringify(c));
+  if(!S.camps.some(c=>c.id===S.cur))S.cur=S.camps[0].id;
+  synced=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render();setSync('☁️ Guardado en la nube')}
+}catch(e){setSync('⚠️ No se pudo conectar con Firebase ('+(e.code||'error')+'). Revisa las reglas de Firestore')}}
+function vLogin(){return `<h1>🫒 Campaña de aceituna</h1><div class="card"><h2>Entrar</h2>
+ <label>Correo<input type="email" id="lg-e" autocomplete="username"></label>
+ <label style="margin-top:8px">Contraseña<input type="password" id="lg-p" autocomplete="current-password" data-enter="login"></label>
+ <button class="btn" style="width:100%;margin-top:10px" data-a="login">Entrar</button><div class="mu" id="lg-m" style="margin-top:8px"></div></div>`}
+const cur=()=>S.camps.find(c=>c.id===S.cur)||S.camps[0];
+
+function calc(c){const kg=sum(c.kilos,k=>k.kg),wr=c.kilos.filter(k=>k.rend>0),wk=sum(wr,k=>k.kg);
+ const rend=wk?sum(wr,k=>k.kg*k.rend)/wk:0,litros=kg*rend/100,ing=c.ingOver>0?c.ingOver:litros*c.price;
+ const dias=sum(c.workers,w=>w.days.length),jor=dias*c.jornal,gas=sum(c.gastos,g=>g.amount)+sum(c.abonos||[],g=>g.amount)+jor;
+ const pac=sum(c.pac||[],p=>p.amount);return{kg,rend,litros,ing,pac,dias,jor,gas,ben:ing+pac-gas}}
+function calcMap(){const c=cur(),r=calc(c),m={};
+ m.kg=fm(r.kg)+' kg';m.rend=r.rend?fm(r.rend)+' %':'—';m.litros=fm(r.litros)+' L';m.ing=eur(r.ing);
+ m.gas=eur(r.gas);m.ben=eur(r.ben);m.dias=String(r.dias);m.jor=eur(r.jor);
+ m.tkg=fm(r.kg);m.pacT=eur(r.pac);m.tab=eur(sum(c.abonos,a=>a.amount));m.tsac=fm(sum(c.abonos,a=>a.sacos));m.tol=fm(sum(c.parcels,p=>c.olivos[p]||0));c.abonos.forEach(a=>m['ol:'+a.id]=fm(c.olivos[a.parcel]||0));m.fd=String(c.fuera.length);m.fp=eur(sum(c.fuera,f=>f.amount));m.tlit=fm(sum(c.kilos,k=>k.kg*k.rend/100));m.gall=eur(r.gas);
+ c.kilos.forEach(k=>m['lit:'+k.id]=k.rend?fm(k.kg*k.rend/100):'—');
+ c.workers.forEach(w=>{m['wd:'+w.id]=String(w.days.length);m['wc:'+w.id]=c.jornal?eur(w.days.length*c.jornal):''});
+ return m}
+function updOl(){const e=document.getElementById('b-ol');if(e)e.textContent='🌳 '+fm(cur().olivos[val('b-p')]||0)+' olivos'}
+function paint(){updOl();const m=calcMap();document.querySelectorAll('[data-calc]').forEach(el=>{const k=el.dataset.calc;el.textContent=m[k]==null?'':m[k];
+ if(k==='ben')el.classList.toggle('neg',calc(cur()).ben<0)})}
+
+const opts=(list,sel,extra)=>(extra||'')+list.map(p=>`<option${p===sel?' selected':''}>${esc(p)}</option>`).join('');
+const parcelOpts=(c,sel,blank)=>{const l=[...c.parcels];if(sel&&!l.includes(sel))l.push(sel);
+ return (blank!=null?`<option value="">${blank}</option>`:'')+opts(l,sel)};
+
+function head(){const c=cur();
+ const nm=c.name.replace(/(\d{2})\/(\d{2})/,(m,a,b)=>(+a+1)+'/'+(+b+1));
+ return `<h1>🫒 Campaña de aceituna</h1><div id="sync" class="mu" style="margin:-6px 0 10px"></div>
+ <div class="row" style="margin-bottom:12px"><select id="camp" style="margin:0">${S.camps.map(x=>`<option value="${x.id}"${x.id===c.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
+ <button class="btn" data-a="newc">＋ Campaña</button></div>
+ ${adding?`<div class="card"><label>Nombre de la nueva campaña<input id="ncn" value="${esc(nm)}" data-enter="savec"></label>
+ <label style="margin:8px 0;display:flex;gap:8px;align-items:center"><input type="checkbox" id="ncc" checked style="width:auto;margin:0"> Copiar pedazos y jornaleros de la campaña actual</label>
+ <div class="row"><button class="btn" data-a="savec">Crear campaña</button><button class="btn o" data-a="cancelc">Cancelar</button></div></div>`:''}`}
+
+function nav(){const t=[['res','📊','Resumen'],['kil','🫒','Kilos'],['jor','👷','Jornales'],['abo','🌱','Abono'],['gas','💶','Gastos'],['fue','🚜','Jor. Fuera'],['pac','🏛️','PAC']];
+ return `<nav>${t.map(x=>`<button data-a="tab" data-v="${x[0]}" class="${tab===x[0]?'on':''}"><span>${x[1]}</span>${x[2]}</button>`).join('')}</nav>`}
+
+function bars(o,f){const e=Object.entries(o).sort((a,b)=>b[1]-a[1]);if(!e.length)return '<div class="empty">Sin datos todavía</div>';
+ const mx=Math.max(...e.map(x=>x[1]),1);
+ return e.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><div><i style="width:${Math.max(3,v/mx*100)}%"></i></div><b>${f(v)}</b></div>`).join('')}
+
+function vRes(){const c=cur(),r=calc(c);
+ const pk={};c.kilos.forEach(k=>{const p=k.parcel||'Sin pedazo';pk[p]=(pk[p]||0)+k.kg});
+ const gc={};c.gastos.forEach(g=>gc[g.cat]=(gc[g.cat]||0)+g.amount);if(r.jor)gc['Jornales']=r.jor;const ab=sum(c.abonos,a=>a.amount);if(ab)gc['Abono']=(gc['Abono']||0)+ab;
+ const st=(l,k,h)=>`<div class="st${h?' hl':''}"><span>${l}</span><b data-calc="${k}"></b></div>`;
+ return `<div class="stats">${st('Kilos recogidos','kg')}${st('Rendimiento medio','rend')}${st('Litros de aceite','litros')}<div class="st"><span>Ingresos estimados</span><b data-calc="ing"></b><input type="number" step="any" inputmode="decimal" data-t="c" data-f="ingOver" value="${c.ingOver||''}" placeholder="Escribe tu cifra" style="margin-top:6px;font-size:14px;padding:6px"><span style="margin-top:4px">${c.ingOver>0?'Cifra manual. Bórrala para volver al cálculo':'Vacío = litros × precio'}</span></div>${st('Ayuda PAC','pacT')}${st('Gastos','gas')}<div class="st hl" style="grid-column:1/-1"><span>Beneficio (ingresos + PAC − gastos)</span><b data-calc="ben"></b></div></div>
+ <div class="card"><h2>Kilos por pedazo</h2>${bars(pk,v=>fm(v)+' kg')}</div>
+ <div class="card"><h2>Gastos por concepto</h2>${bars(gc,eur)}</div>
+ ${S.camps.length>1?`<div class="card"><h2>Comparar campañas</h2><div class="tw"><table><tr><th>Campaña</th><th class="r">Kg</th><th class="r">Litros</th><th class="r">Gastos</th><th class="r">Beneficio</th></tr>
+ ${S.camps.map(x=>{const q=calc(x);return `<tr><td>${esc(x.name)}</td><td class="r">${fm(q.kg)}</td><td class="r">${fm(q.litros)}</td><td class="r">${eur(q.gas)}</td><td class="r">${eur(q.ben)}</td></tr>`}).join('')}</table></div></div>`:''}
+ <div class="card"><h2>Ajustes de la campaña</h2>
+ <label>Nombre<input data-t="c" data-f="name" value="${esc(c.name)}"></label>
+ <div class="g" style="margin-top:8px"><label>Precio aceite (€/litro)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="price" value="${c.price}"></label>
+ <label>Precio por jornal (€)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="jornal" value="${c.jornal}"></label></div>
+ <label>Pedazos y número de olivos</label>${c.parcels.map((p,i)=>`<div class="row" style="margin:4px 0"><span style="flex:1">${esc(p)}</span><input type="number" inputmode="numeric" data-t="ol" data-p="${esc(p)}" value="${c.olivos[p]||''}" placeholder="olivos" style="width:96px;margin:0"><button class="x" data-a="delp" data-i="${i}">✕</button></div>`).join('')}<div style="height:6px"></div>
+ <div class="row"><input id="np" placeholder="Nuevo pedazo" data-enter="addp" style="margin:0"><input id="np-o" type="number" inputmode="numeric" placeholder="Olivos" data-enter="addp" style="width:96px;margin:0"><button class="btn o" data-a="addp">Añadir</button></div>
+ ${S.camps.length>1?`<div style="margin-top:14px"><button class="btn d" data-a="delc">${armed==='c'?'¿Seguro? Se borra con todos sus datos':'Borrar esta campaña'}</button></div>`:''}</div>
+ <div class="card"><h2>Copia de seguridad</h2><p class="mu" style="margin:0 0 8px">Tus datos se guardan en tu cuenta de Firebase. Aun así, puedes copiar el texto como copia extra, o pegar aquí una copia de otra versión para cargarla.</p>
+ <textarea id="bk" placeholder="Aquí aparecerá la copia, o pega una para cargarla"></textarea>
+ <div class="row" style="margin-top:8px"><button class="btn o" data-a="exp">Mostrar copia</button><button class="btn o" data-a="imp">Cargar copia</button></div><div class="mu" id="msg" style="margin-top:6px"></div>
+ <div style="margin-top:12px"><button class="btn o" data-a="logout">Cerrar sesión</button></div></div>`}
+
+function vKil(){const c=cur();
+ const rows=[...c.kilos].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+ const f=(k,fl,t)=>`<input type="${t||'number'}" ${t==='text'||t==='date'?'':'step="any" inputmode="decimal"'} data-t="k" data-id="${k.id}" data-f="${fl}" value="${esc(k[fl]||'')}">`;
+ return `<div class="card"><h2>Añadir recogida</h2><div class="g">
+ <label>Día<input type="date" id="k-d" value="${lastDate||today()}"></label>
+ <label>Pedazo<select id="k-p">${parcelOpts(c,lastParcel)}</select></label>
+ <label>Kg<input type="number" step="any" inputmode="decimal" id="k-kg" data-enter="addk"></label>
+ <label>N.º muestra<input id="k-s" data-enter="addk"></label>
+ <label>Rendimiento (%)<input type="number" step="any" inputmode="decimal" id="k-r" data-enter="addk"></label>
+ <div style="display:flex;align-items:flex-end"><button class="btn" style="width:100%" data-a="addk">Añadir</button></div></div></div>
+ <div class="card"><h2>Registro <span class="mu">· ${c.kilos.length} entradas</span></h2>
+ ${rows.length?`<div class="tw"><table style="min-width:560px"><thead><tr><th>Día</th><th>Pedazo</th><th>Kg</th><th>Muestra</th><th>Rend. %</th><th class="r">Litros</th><th></th></tr></thead><tbody>
+ ${rows.map(k=>`<tr><td style="min-width:128px">${f(k,'date','date')}</td><td style="min-width:104px"><select data-t="k" data-id="${k.id}" data-f="parcel">${parcelOpts(c,k.parcel)}</select></td>
+ <td style="min-width:76px">${f(k,'kg')}</td><td style="min-width:64px">${f(k,'sample','text')}</td><td style="min-width:68px">${f(k,'rend')}</td>
+ <td class="r" data-calc="lit:${k.id}"></td><td><button class="x" data-a="delk" data-id="${k.id}">✕</button></td></tr>`).join('')}</tbody>
+ <tfoot><tr><td colspan="2">Total</td><td data-calc="tkg"></td><td></td><td></td><td class="r" data-calc="tlit"></td><td></td></tr></tfoot></table></div>`:'<div class="empty">Todavía no hay kilos. Añade la primera recogida arriba.</div>'}</div>`}
+
+function vJor(){const c=cur();
+ return `<div class="stats"><div class="st"><span>Jornales totales</span><b data-calc="dias"></b></div><div class="st"><span>Coste jornales</span><b data-calc="jor"></b></div></div>
+ ${c.workers.map(w=>`<div class="card"><div class="row"><input data-t="w" data-id="${w.id}" data-f="name" value="${esc(w.name)}" style="font-weight:700;margin:0">
+ <button class="x${armed==='w'+w.id?' arm':''}" data-a="delw" data-id="${w.id}">${armed==='w'+w.id?'¿Seguro?':'✕'}</button></div>
+ <div class="big"><b data-calc="wd:${w.id}"></b> jornales <span data-calc="wc:${w.id}"></span></div>
+ <div class="row"><input type="date" id="d-${w.id}" value="${lastDate||today()}" style="margin:0"><button class="btn" data-a="addd" data-id="${w.id}">Añadir día</button></div>
+ <div class="chips">${[...w.days].sort().reverse().map(d=>`<span class="chip">${fdate(d)}<button class="x" data-a="deld" data-id="${w.id}" data-d="${d}">✕</button></span>`).join('')}</div></div>`).join('')}
+ <div class="card"><div class="row"><input id="nw" placeholder="Nuevo jornalero" data-enter="addw" style="margin:0"><button class="btn o" data-a="addw">Añadir</button></div></div>`}
+
+function vGas(){const c=cur(),rows=[...c.gastos].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+ const inp=(g,fl,t)=>`<input type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''} data-t="g" data-id="${g.id}" data-f="${fl}" value="${esc(g[fl]||'')}">`;
+ return `<div class="stats"><div class="st hl"><span>Total gastos (incluye abono${c.jornal?' y jornales':''})</span><b data-calc="gall"></b></div></div>
+ <div class="card"><h2>Añadir gasto</h2><div class="g">
+ <label>Fecha<input type="date" id="g-d" value="${lastDate||today()}"></label>
+ <label>Concepto<select id="g-c">${opts(CATS,'')}</select></label>
+ <label>Pedazo<select id="g-p">${parcelOpts(c,'','General')}</select></label>
+ <label>Importe (€)<input type="number" step="any" inputmode="decimal" id="g-a" data-enter="addg"></label></div>
+ <label>Nota (opcional)<input id="g-n" data-enter="addg"></label>
+ <button class="btn" style="width:100%;margin-top:8px" data-a="addg">Añadir gasto</button></div>
+ <div class="card"><h2>Registro <span class="mu">· ${c.gastos.length} gastos</span></h2>
+ ${rows.length?`<div class="tw"><table style="min-width:640px"><thead><tr><th>Fecha</th><th>Concepto</th><th>Pedazo</th><th>Nota</th><th>€</th><th></th></tr></thead><tbody>
+ ${rows.map(g=>`<tr><td style="min-width:128px">${inp(g,'date','date')}</td><td style="min-width:130px"><select data-t="g" data-id="${g.id}" data-f="cat">${opts(CATS.includes(g.cat)?CATS:[...CATS,g.cat],g.cat)}</select></td>
+ <td style="min-width:100px"><select data-t="g" data-id="${g.id}" data-f="parcel">${parcelOpts(c,g.parcel,'General')}</select></td>
+ <td style="min-width:110px">${inp(g,'note','text')}</td><td style="min-width:80px">${inp(g,'amount','number')}</td><td><button class="x" data-a="delg" data-id="${g.id}">✕</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Todavía no hay gastos.</div>'}</div>`}
+
+function vAbo(){const c=cur(),rows=[...c.abonos].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+ const inp=(g,fl,t)=>`<input type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''} data-t="b" data-id="${g.id}" data-f="${fl}" value="${esc(g[fl]||'')}">`;
+ const pb={};c.abonos.forEach(a=>{const p=a.parcel||'Sin pedazo';pb[p]=(pb[p]||0)+a.amount});
+ return `<div class="stats"><div class="st hl"><span>Total abono</span><b data-calc="tab"></b></div><div class="st"><span>Kilos · Olivos</span><b><span data-calc="tsac"></span> · <span data-calc="tol"></span></b></div></div>
+ <div class="card"><h2>Añadir abono</h2><div class="g">
+ <label>Fecha<input type="date" id="b-d" value="${lastDate||today()}"></label>
+ <label>Pedazo<select id="b-p">${parcelOpts(c,lastParcel)}</select><span id="b-ol" style="display:block;margin-top:4px;color:var(--ac);font-weight:600;font-size:13px"></span></label>
+ <label>Kilos<input type="number" step="any" inputmode="decimal" id="b-s" data-enter="addb"></label>
+ <label>€ por kilo<input type="number" step="any" inputmode="decimal" id="b-pr" data-enter="addb"></label>
+ 
+ <label>Importe (€)<input type="number" step="any" inputmode="decimal" id="b-a" data-enter="addb"></label></div>
+ <p class="mu" style="margin:0 0 8px">Si pones kilos y € por kilo, el importe se calcula solo.</p>
+ <button class="btn" style="width:100%" data-a="addb">Añadir abono</button></div>
+ <div class="card"><h2>Abono por pedazo</h2>${bars(pb,eur)}</div>
+ <div class="card"><h2>Registro <span class="mu">· ${c.abonos.length} entradas</span></h2>
+ ${rows.length?`<div class="tw"><table style="min-width:680px"><thead><tr><th>Fecha</th><th>Pedazo</th><th>Kilos</th><th>€/kilo</th><th>Olivos</th><th>Importe €</th><th></th></tr></thead><tbody>
+ ${rows.map(g=>`<tr><td style="min-width:128px">${inp(g,'date','date')}</td><td style="min-width:104px"><select data-t="b" data-id="${g.id}" data-f="parcel">${parcelOpts(c,g.parcel)}</select></td>
+ <td style="min-width:64px">${inp(g,'sacos','number')}</td><td style="min-width:64px">${inp(g,'precio','number')}</td><td class="r" data-calc="ol:${g.id}"></td><td style="min-width:80px">${inp(g,'amount','number')}</td><td><button class="x" data-a="delb" data-id="${g.id}">✕</button></td></tr>`).join('')}</tbody>
+ <tfoot><tr><td colspan="2">Total</td><td data-calc="tsac"></td><td></td><td></td><td data-calc="tab"></td><td></td></tr></tfoot></table></div>`:'<div class="empty">Todavía no hay abono apuntado.</div>'}</div>`}
+
+function vPac(){const c=cur(),rows=[...c.pac].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+ const inp=(g,fl,t)=>`<input type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''} data-t="y" data-id="${g.id}" data-f="${fl}" value="${esc(g[fl]||'')}">`;
+ return `<div class="stats"><div class="st hl"><span>Total PAC (subvención)</span><b data-calc="pacT"></b></div><div class="st"><span>Beneficio</span><b data-calc="ben"></b></div></div>
+ <div class="card"><h2>Apuntar ingreso de la PAC</h2><div class="g">
+ <label>Fecha<input type="date" id="y-d" value="${lastDate||today()}"></label>
+ <label>Importe (€)<input type="number" step="any" inputmode="decimal" id="y-a" data-enter="addy"></label></div>
+ <label>Concepto<input id="y-c" placeholder="Ayuda básica, eco-régimen…" data-enter="addy"></label>
+ <button class="btn" style="width:100%;margin-top:8px" data-a="addy">Añadir ingreso</button>
+ <p class="mu" style="margin:8px 0 0">Todo lo que apuntes aquí se suma al beneficio de la campaña.</p></div>
+ <div class="card"><h2>Registro</h2>
+ ${rows.length?`<div class="tw"><table style="min-width:520px"><thead><tr><th>Fecha</th><th>Concepto</th><th>€</th><th></th></tr></thead><tbody>
+ ${rows.map(g=>`<tr><td style="min-width:128px">${inp(g,'date','date')}</td><td style="min-width:150px">${inp(g,'concept','text')}</td><td style="min-width:90px">${inp(g,'amount','number')}</td><td><button class="x" data-a="dely" data-id="${g.id}">✕</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Todavía no has apuntado ingresos de la PAC.</div>'}</div>`}
+
+function vFue(){const c=cur(),rows=[...c.fuera].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+ const inp=(g,fl,t)=>`<input type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''} ${fl==='who'?'list="pers"':''} data-t="f" data-id="${g.id}" data-f="${fl}" value="${esc(g[fl]||'')}">`;
+ const pw={};c.fuera.forEach(f=>pw[f.who||'Sin nombre']=(pw[f.who||'Sin nombre']||0)+1);
+ const names=[...new Set(c.fuera.map(f=>f.who).filter(Boolean))];
+ return `<div class="stats"><div class="st hl"><span>Jornales fuera</span><b data-calc="fd"></b></div><div class="st"><span>Cobrado</span><b data-calc="fp"></b></div></div>
+ <datalist id="pers">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+ <div class="card"><h2>Apuntar jornal fuera</h2><p class="mu" style="margin:0 0 8px">Días que has trabajado para otra persona. Cada registro cuenta como un jornal.</p><div class="g">
+ <label>Fecha<input type="date" id="f-d" value="${lastDate||today()}"></label>
+ <label>Con quién<input id="f-w" list="pers" data-enter="addf"></label>
+ <label>Importe (€, opcional)<input type="number" step="any" inputmode="decimal" id="f-a" data-enter="addf"></label>
+ <label>Nota<input id="f-n" data-enter="addf"></label></div>
+ <button class="btn" style="width:100%" data-a="addf">Añadir jornal</button></div>
+ <div class="card"><h2>Jornales por persona</h2>${bars(pw,v=>v)}</div>
+ <div class="card"><h2>Registro</h2>
+ ${rows.length?`<div class="tw"><table style="min-width:560px"><thead><tr><th>Fecha</th><th>Con quién</th><th>€</th><th>Nota</th><th></th></tr></thead><tbody>
+ ${rows.map(g=>`<tr><td style="min-width:128px">${inp(g,'date','date')}</td><td style="min-width:110px">${inp(g,'who','text')}</td><td style="min-width:76px">${inp(g,'amount','number')}</td><td style="min-width:110px">${inp(g,'note','text')}</td><td><button class="x" data-a="delf" data-id="${g.id}">✕</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Todavía no has apuntado jornales fuera.</div>'}</div>`}
+
+function render(){if(!authReady){$('#app').innerHTML='<p class="mu" style="padding:20px">Cargando…</p>';return}if(!USER){$('#app').innerHTML=vLogin();return}$('#app').innerHTML=head()+({res:vRes,kil:vKil,jor:vJor,abo:vAbo,gas:vGas,fue:vFue,pac:vPac}[tab])()+nav();paint();setSync(syncMsg)}
+const val=id=>{const e=document.getElementById(id);return e?e.value:''};
+const focus=id=>setTimeout(()=>{const e=document.getElementById(id);e&&e.focus()},0);
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;
+ const a=b.dataset.a,id=b.dataset.id,c=cur(),was=armed;armed=null;
+ if(a==='login'){$('#lg-m').textContent='Entrando…';auth.signInWithEmailAndPassword(val('lg-e').trim(),val('lg-p')).catch(err=>{$('#lg-m').textContent=(err.code==='auth/network-request-failed')?'Sin conexión a internet.':'Correo o contraseña incorrectos.'});return}
+ if(a==='logout'){try{localStorage.removeItem(KEY)}catch(e){}auth.signOut().then(()=>location.reload());return}
+ if(a==='tab'){tab=b.dataset.v;render();window.scrollTo(0,0);return}
+ if(a==='newc'){adding=true;render();focus('ncn');return}
+ if(a==='cancelc'){adding=false;render();return}
+ if(a==='savec'){const n=val('ncn').trim()||'Campaña nueva',k=newCamp(n,$('#ncc').checked?c:null);S.camps.push(k);S.cur=k.id;adding=false;tab='kil';save();render();return}
+ if(a==='addk'){const kg=num(val('k-kg'));if(!(kg>0)){focus('k-kg');return}
+  lastDate=val('k-d')||today();lastParcel=val('k-p');
+  c.kilos.push({id:uid(),date:lastDate,parcel:lastParcel,kg,sample:val('k-s').trim(),rend:num(val('k-r'))});save();render();focus('k-kg');return}
+ if(a==='delk'){c.kilos=c.kilos.filter(x=>x.id!==id);save();render();return}
+ if(a==='addd'){const w=c.workers.find(x=>x.id===id),d=val('d-'+id)||today();lastDate=d;if(!w.days.includes(d))w.days.push(d);save();render();return}
+ if(a==='deld'){const w=c.workers.find(x=>x.id===id);w.days=w.days.filter(x=>x!==b.dataset.d);save();render();return}
+ if(a==='addw'){const n=val('nw').trim();if(!n){focus('nw');return}c.workers.push({id:uid(),name:n,days:[]});save();render();focus('nw');return}
+ if(a==='delw'){if(was!=='w'+id){armed='w'+id;render();return}c.workers=c.workers.filter(x=>x.id!==id);save();render();return}
+ if(a==='addg'){const am=num(val('g-a'));if(!(am>0)){focus('g-a');return}
+  lastDate=val('g-d')||today();c.gastos.push({id:uid(),date:lastDate,cat:val('g-c'),parcel:val('g-p'),note:val('g-n').trim(),amount:am});save();render();focus('g-a');return}
+ if(a==='delg'){c.gastos=c.gastos.filter(x=>x.id!==id);save();render();return}
+ if(a==='addb'){const s=num(val('b-s')),pr=num(val('b-pr'));const am=s>0&&pr>0?s*pr:num(val('b-a'));if(!(am>0)){focus('b-a');return}
+  lastDate=val('b-d')||today();lastParcel=val('b-p');c.abonos.push({id:uid(),date:lastDate,parcel:lastParcel,sacos:s,precio:pr,amount:am});save();render();focus('b-s');return}
+ if(a==='delb'){c.abonos=c.abonos.filter(x=>x.id!==id);save();render();return}
+ if(a==='addf'){const w=val('f-w').trim();if(!w){focus('f-w');return}lastDate=val('f-d')||today();c.fuera.push({id:uid(),date:lastDate,who:w,amount:num(val('f-a')),note:val('f-n').trim()});save();render();focus('f-w');return}
+ if(a==='delf'){c.fuera=c.fuera.filter(x=>x.id!==id);save();render();return}
+ if(a==='addy'){const am=num(val('y-a'));if(!(am>0)){focus('y-a');return}lastDate=val('y-d')||today();c.pac.push({id:uid(),date:lastDate,concept:val('y-c').trim(),amount:am});save();render();focus('y-c');return}
+ if(a==='dely'){c.pac=c.pac.filter(x=>x.id!==id);save();render();return}
+ if(a==='addp'){const n=val('np').trim();if(n&&!c.parcels.includes(n)){c.parcels.push(n);c.olivos[n]=num(val('np-o'));save()}render();focus('np');return}
+ if(a==='delp'){delete c.olivos[c.parcels.splice(+b.dataset.i,1)[0]];save();render();return}
+ if(a==='delc'){if(was!=='c'){armed='c';render();return}S.camps=S.camps.filter(x=>x.id!==c.id);S.cur=S.camps[0].id;save();render();return}
+ if(a==='exp'){$('#bk').value=JSON.stringify(S);$('#bk').select();$('#msg').textContent='Copia generada: selecciona todo el texto y cópialo.';return}
+ if(a==='imp'){try{const o=JSON.parse($('#bk').value);if(!o||!Array.isArray(o.camps)||!o.camps.length)throw 0;
+  S=o;S.camps.forEach(norm);if(!S.camps.some(x=>x.id===S.cur))S.cur=S.camps[0].id;save();render();$('#msg').textContent='Copia cargada correctamente.'}
+  catch(err){$('#msg').textContent='No he podido leer esa copia. Revisa que esté completa.'}return}
+});
+document.addEventListener('change',e=>{const t=e.target,c=cur();
+ if(t.id==='camp'){S.cur=t.value;save();render();return}
+ if(t.dataset.t==='ol'){c.olivos[t.dataset.p]=num(t.value);save();paint();return}
+ if(t.id==='b-p'){updOl();return}
+ const f=t.dataset.f,k=t.dataset.t;if(!f)return;
+ const o=k==='c'?c:({k:c.kilos,g:c.gastos,w:c.workers,b:c.abonos,f:c.fuera,y:c.pac}[k]||[]).find(x=>x.id===t.dataset.id);if(!o)return;
+ o[f]=NUMF.includes(f)?num(t.value):t.value;
+ if(k==='b'&&(f==='sacos'||f==='precio')&&o.sacos>0&&o.precio>0){o.amount=o.sacos*o.precio;const ai=document.querySelector('input[data-t="b"][data-id="'+o.id+'"][data-f="amount"]');if(ai)ai.value=o.amount}
+ if(k==='c'&&f==='name'){o.name=t.value.trim()||o.name;const op=document.querySelector('#camp option[value="'+c.id+'"]');if(op)op.textContent=o.name}
+ save();paint()});
+document.addEventListener('keydown',e=>{const a=e.target.dataset&&e.target.dataset.enter;
+ if(e.key==='Enter'&&a){const b=document.querySelector('[data-a="'+a+'"]');if(b)b.click()}});
+
+load();render();auth.onAuthStateChanged(u=>{authReady=true;USER=u;synced=false;render();if(u)initSync()});
+</script>
+</body>
+</html>
