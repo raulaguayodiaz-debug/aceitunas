@@ -75,6 +75,10 @@ nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-b
 nav button{background:none;border:0;color:#b6c9a2;font:700 10px inherit;font-family:inherit;padding:6px 0;cursor:pointer;border-radius:18px;transition:transform .15s,background .15s}
 nav button span{display:block;font-size:18px}
 nav button.on{background:var(--gold);color:#1e3b24;transform:translateY(-3px)}
+details>summary{list-style:none;cursor:pointer;font:700 17px var(--hd)}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"▾";float:right;color:var(--mu)}
+details[open]>summary::after{content:"▴"}
 textarea{width:100%;min-height:70px;font:12px monospace;background:var(--fill);color:var(--ink);border:1.5px solid var(--ln);border-radius:12px;padding:8px}
 </style>
 </head>
@@ -213,9 +217,8 @@ function vRes(){const c=cur(),r=calc(c);
  <p class="mu" style="margin:8px 0 0">Semana ${PRECIOS.fecha} · ${PRECIOS.fuente}. Los ingresos se calculan con el virgen extra para vuelo, el virgen para revuelta y el lampante para suelo.</p></div>
  <div class="card"><h2>Kilos por pedazo</h2>${bars(pk,v=>fm(v)+' kg')}</div>
  <div class="card"><h2>Gastos por concepto</h2>${bars(gc,eur)}</div>
- ${S.camps.length>1?`<div class="card"><h2>Comparar campañas</h2><div class="tw"><table><tr><th>Campaña</th><th class="r">Kg</th><th class="r">Litros</th><th class="r">Gastos</th><th class="r">Beneficio</th></tr>
- ${S.camps.map(x=>{const q=calc(x);return `<tr><td>${esc(x.name)}</td><td class="r">${fm(q.kg)}</td><td class="r">${fm(q.litros)}</td><td class="r">${eur(q.gas)}</td><td class="r">${eur(q.ben)}</td></tr>`}).join('')}</table></div></div>`:''}
- <div class="card"><h2>Ajustes de la campaña</h2>
+ ${S.camps.length>1?'<button class="btn o" data-a="tab" data-v="cmp" style="width:100%;margin:0 0 14px">📊 Comparar campañas</button>':''}
+ <details class="card" id="setd"${setOpen?' open':''}><summary>⚙️ Ajustes de la campaña</summary><div style="margin-top:12px">
  <label>Nombre<input data-t="c" data-f="name" value="${esc(c.name)}"></label>
  <div class="g" style="margin-top:8px"><label>Precio general (€/litro)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="price" value="${c.price}"></label>
  <label>Precio por jornal (€)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="jornal" value="${c.jornal}"></label></div>
@@ -225,12 +228,13 @@ function vRes(){const c=cur(),r=calc(c);
  <div style="margin-bottom:12px"><label>Ingresos por kilos: cifra manual (€, opcional)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="ingOver" value="${c.ingOver||''}" placeholder="Vacío = se calcula solo"></label></div>
  <label>Pedazos y número de olivos</label>${c.parcels.map((p,i)=>`<div class="row" style="margin:4px 0"><span style="flex:1">${esc(p)}</span><input type="number" inputmode="numeric" data-t="ol" data-p="${esc(p)}" value="${c.olivos[p]||''}" placeholder="olivos" style="width:96px;margin:0"><button class="x" data-a="delp" data-i="${i}">✕</button></div>`).join('')}<div style="height:6px"></div>
  <div class="row"><input id="np" placeholder="Nuevo pedazo" data-enter="addp" style="margin:0"><input id="np-o" type="number" inputmode="numeric" placeholder="Olivos" data-enter="addp" style="width:96px;margin:0"><button class="btn o" data-a="addp">Añadir</button></div>
- ${S.camps.length>1?`<div style="margin-top:14px"><button class="btn d" data-a="delc">${armed==='c'?'¿Seguro? Se borra con todos sus datos':'Borrar esta campaña'}</button></div>`:''}</div>
+ ${S.camps.length>1?`<div style="margin-top:14px"><button class="btn d" data-a="delc">${armed==='c'?'¿Seguro? Se borra con todos sus datos':'Borrar esta campaña'}</button></div>`:''}</div></details>
  <div class="card"><h2>Copia de seguridad</h2><p class="mu" style="margin:0 0 8px">Tus datos se guardan en tu cuenta de Firebase. Aun así, puedes copiar el texto como copia extra, o pegar aquí una copia de otra versión para cargarla.</p>
  <textarea id="bk" placeholder="Aquí aparecerá la copia, o pega una para cargarla"></textarea>
  <div class="row" style="margin-top:8px"><button class="btn o" data-a="exp">Mostrar copia</button><button class="btn o" data-a="imp">Cargar copia</button></div><div class="mu" id="msg" style="margin-top:6px"></div>
  <div style="margin-top:12px"><button class="btn o" data-a="logout">Cerrar sesión</button></div></div>`}
 
+let setOpen=false;
 const TIPOS=['Suelo','Vuelo','Revuelta'];let lastTipo='';
 function vKil(){const c=cur();
  const rows=[...c.kilos].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
@@ -295,6 +299,8 @@ function vAbo(){const c=cur(),rows=[...c.abonos].sort((a,b)=>a.date<b.date?1:a.d
  <td style="min-width:64px">${inp(g,'sacos','number')}</td><td style="min-width:64px">${inp(g,'precio','number')}</td><td class="r" data-calc="ol:${g.id}"></td><td style="min-width:80px">${inp(g,'amount','number')}</td><td><button class="x" data-a="delb" data-id="${g.id}">✕</button></td></tr>`).join('')}</tbody>
  <tfoot><tr><td colspan="2">Total</td><td data-calc="tsac"></td><td></td><td></td><td data-calc="tab"></td><td></td></tr></tfoot></table></div>`:'<div class="empty">Todavía no hay abono apuntado.</div>'}</div>`}
 
+function vCmp(){return `<div class="card"><h2>Comparar campañas</h2><div class="tw"><table style="min-width:540px"><thead><tr><th>Campaña</th><th class="r">Kg</th><th class="r">Litros</th><th class="r">Ingresos</th><th class="r">Gastos</th><th class="r">Beneficio</th></tr></thead><tbody>
+ ${S.camps.map(x=>{const q=calc(x);return `<tr><td>${esc(x.name)}</td><td class="r">${fm(q.kg)}</td><td class="r">${fm(q.litros)}</td><td class="r">${eur(q.ing+q.pac)}</td><td class="r">${eur(q.gas)}</td><td class="r"${q.ben<0?' style="color:var(--dg)"':''}>${eur(q.ben)}</td></tr>`}).join('')}</tbody></table></div></div>`}
 function vPac(){const c=cur(),rows=[...c.pac].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  const inp=(g,fl,t)=>`<input type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''} data-t="y" data-id="${g.id}" data-f="${fl}" value="${esc(g[fl]||'')}">`;
  return `<div class="stats"><div class="st hl"><span>Total PAC (subvención)</span><b data-calc="pacT"></b></div><div class="st"><span>Beneficio</span><b data-calc="ben"></b></div></div>
@@ -325,7 +331,7 @@ function vFue(){const c=cur(),rows=[...c.fuera].sort((a,b)=>a.date<b.date?1:a.da
  ${rows.length?`<div class="tw"><table style="min-width:560px"><thead><tr><th>Fecha</th><th>Con quién</th><th>€</th><th>Nota</th><th></th></tr></thead><tbody>
  ${rows.map(g=>`<tr><td style="min-width:128px">${inp(g,'date','date')}</td><td style="min-width:110px">${inp(g,'who','text')}</td><td style="min-width:76px">${inp(g,'amount','number')}</td><td style="min-width:110px">${inp(g,'note','text')}</td><td><button class="x" data-a="delf" data-id="${g.id}">✕</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Todavía no has apuntado jornales fuera.</div>'}</div>`}
 
-function render(){if(!authReady){$('#app').innerHTML='<p class="mu" style="padding:20px">Cargando…</p>';return}if(!USER){$('#app').innerHTML=vLogin();return}$('#app').innerHTML=head()+({res:vRes,kil:vKil,jor:vJor,abo:vAbo,gas:vGas,fue:vFue,pac:vPac}[tab])()+nav();paint();setSync(syncMsg)}
+function render(){if(!authReady){$('#app').innerHTML='<p class="mu" style="padding:20px">Cargando…</p>';return}if(!USER){$('#app').innerHTML=vLogin();return}$('#app').innerHTML=head()+({res:vRes,kil:vKil,jor:vJor,abo:vAbo,gas:vGas,fue:vFue,pac:vPac,cmp:vCmp}[tab])()+nav();paint();setSync(syncMsg)}
 const val=id=>{const e=document.getElementById(id);return e?e.value:''};
 const focus=id=>setTimeout(()=>{const e=document.getElementById(id);e&&e.focus()},0);
 
@@ -383,7 +389,8 @@ document.addEventListener('change',e=>{const t=e.target,c=cur();
 document.addEventListener('keydown',e=>{const a=e.target.dataset&&e.target.dataset.enter;
  if(e.key==='Enter'&&a){const b=document.querySelector('[data-a="'+a+'"]');if(b)b.click()}});
 
-function tabFromHash(){const t=location.hash.slice(1);return ['res','kil','jor','abo','gas','fue','pac'].includes(t)?t:'res'}
+document.addEventListener('toggle',e=>{if(e.target.id==='setd')setOpen=e.target.open},true);
+function tabFromHash(){const t=location.hash.slice(1);return ['res','kil','jor','abo','gas','fue','pac','cmp'].includes(t)?t:'res'}
 tab=tabFromHash();
 let hist=[],exitArmed=false;
 function toast(m){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:#26301a;color:#fff;padding:9px 14px;border-radius:99px;font-size:14px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none';document.body.appendChild(t)}t.textContent=m;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>{t.style.opacity=0},2000)}
