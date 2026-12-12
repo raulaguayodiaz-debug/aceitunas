@@ -284,7 +284,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  const a=b.dataset.a,id=b.dataset.id,c=cur(),was=armed;armed=null;
  if(a==='login'){$('#lg-m').textContent='Entrando…';auth.signInWithEmailAndPassword(val('lg-e').trim(),val('lg-p')).catch(err=>{$('#lg-m').textContent=(err.code==='auth/network-request-failed')?'Sin conexión a internet.':'Correo o contraseña incorrectos.'});return}
  if(a==='logout'){try{localStorage.removeItem(KEY)}catch(e){}auth.signOut().then(()=>location.reload());return}
- if(a==='tab'){tab=b.dataset.v;render();window.scrollTo(0,0);return}
+ if(a==='tab'){if(location.hash!=='#'+b.dataset.v)location.hash=b.dataset.v;else{render();window.scrollTo(0,0)}return}
  if(a==='newc'){adding=true;render();focus('ncn');return}
  if(a==='cancelc'){adding=false;render();return}
  if(a==='savec'){const n=val('ncn').trim()||'Campaña nueva',k=newCamp(n,$('#ncc').checked?c:null);S.camps.push(k);S.cur=k.id;adding=false;tab='kil';save();render();return}
@@ -327,6 +327,9 @@ document.addEventListener('change',e=>{const t=e.target,c=cur();
 document.addEventListener('keydown',e=>{const a=e.target.dataset&&e.target.dataset.enter;
  if(e.key==='Enter'&&a){const b=document.querySelector('[data-a="'+a+'"]');if(b)b.click()}});
 
+function tabFromHash(){const t=location.hash.slice(1);return ['res','kil','jor','abo','gas','fue','pac'].includes(t)?t:'res'}
+tab=tabFromHash();
+window.addEventListener('hashchange',()=>{tab=tabFromHash();adding=false;render();window.scrollTo(0,0)});
 load();render();auth.onAuthStateChanged(u=>{authReady=true;USER=u;synced=false;render();if(u)initSync()});
 </script>
 </body>
