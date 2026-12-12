@@ -149,7 +149,7 @@ const parcelOpts=(c,sel,blank)=>{const l=[...c.parcels];if(sel&&!l.includes(sel)
 
 function head(){const c=cur();
  const nm=c.name.replace(/(\d{2})\/(\d{2})/,(m,a,b)=>(+a+1)+'/'+(+b+1));
- return `<h1>🫒 Campaña de aceituna</h1><div id="sync" class="mu" style="margin:-6px 0 10px"></div>
+ return `<div class="row" style="margin-bottom:10px">${tab!=='res'?'<button class="btn o" data-a="back" aria-label="Atrás" style="padding:6px 14px;font-size:20px">←</button>':''}<h1 style="margin:0">🫒 Campaña de aceituna</h1></div><div id="sync" class="mu" style="margin:-6px 0 10px"></div>
  <div class="row" style="margin-bottom:12px"><select id="camp" style="margin:0">${S.camps.map(x=>`<option value="${x.id}"${x.id===c.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
  <button class="btn" data-a="newc">＋ Campaña</button></div>
  ${adding?`<div class="card"><label>Nombre de la nueva campaña<input id="ncn" value="${esc(nm)}" data-enter="savec"></label>
@@ -284,7 +284,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  const a=b.dataset.a,id=b.dataset.id,c=cur(),was=armed;armed=null;
  if(a==='login'){$('#lg-m').textContent='Entrando…';auth.signInWithEmailAndPassword(val('lg-e').trim(),val('lg-p')).catch(err=>{$('#lg-m').textContent=(err.code==='auth/network-request-failed')?'Sin conexión a internet.':'Correo o contraseña incorrectos.'});return}
  if(a==='logout'){try{localStorage.removeItem(KEY)}catch(e){}auth.signOut().then(()=>location.reload());return}
- if(a==='tab'){if(location.hash!=='#'+b.dataset.v)location.hash=b.dataset.v;else{render();window.scrollTo(0,0)}return}
+ if(a==='tab'){go(b.dataset.v);return}
+ if(a==='back'){backTab();return}
  if(a==='newc'){adding=true;render();focus('ncn');return}
  if(a==='cancelc'){adding=false;render();return}
  if(a==='savec'){const n=val('ncn').trim()||'Campaña nueva',k=newCamp(n,$('#ncc').checked?c:null);S.camps.push(k);S.cur=k.id;adding=false;tab='kil';save();render();return}
@@ -329,7 +330,16 @@ document.addEventListener('keydown',e=>{const a=e.target.dataset&&e.target.datas
 
 function tabFromHash(){const t=location.hash.slice(1);return ['res','kil','jor','abo','gas','fue','pac'].includes(t)?t:'res'}
 tab=tabFromHash();
-window.addEventListener('hashchange',()=>{tab=tabFromHash();adding=false;render();window.scrollTo(0,0)});
+let hist=[],exitArmed=false;
+function toast(m){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:#26301a;color:#fff;padding:9px 14px;border-radius:99px;font-size:14px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none';document.body.appendChild(t)}t.textContent=m;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>{t.style.opacity=0},2000)}
+function go(t){if(t===tab)return;hist.push(tab);tab=t;adding=false;try{history.pushState({tab:t,n:hist.length},'','#'+t)}catch(e){}render();window.scrollTo(0,0)}
+function backTab(){if(history.state&&history.state.tab===tab&&hist.length){history.back();return}if(hist.length)tab=hist.pop();else tab='res';adding=false;render();window.scrollTo(0,0)}
+window.addEventListener('popstate',e=>{const s=e.state;
+ if(s&&s.tab){if(s.n<hist.length)hist.length=s.n;tab=s.tab;adding=false;render();window.scrollTo(0,0);return}
+ if(exitArmed){history.back();return}
+ exitArmed=true;setTimeout(()=>{exitArmed=false},2000);toast('Pulsa otra vez atrás para salir');
+ hist=[];tab='res';try{history.pushState({tab:'res',n:0},'','#res')}catch(err){}render()});
+try{history.replaceState({base:true},'');history.pushState({tab:tab,n:0},'','#'+tab)}catch(e){}
 load();render();auth.onAuthStateChanged(u=>{authReady=true;USER=u;synced=false;render();if(u)initSync()});
 </script>
 </body>
