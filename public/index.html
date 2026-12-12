@@ -18,6 +18,8 @@ h2{font:700 16px Georgia,serif;margin:0 0 8px}
 .card{background:var(--cd);border:1px solid var(--ln);border-radius:14px;padding:12px;margin:0 0 12px}
 .row{display:flex;gap:8px;align-items:center}
 .row>*{min-width:0}
+.row>.btn{flex:none}
+.row>select{flex:1;width:auto}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 label{display:block;font-size:12px;color:var(--mu)}
 input,select{width:100%;font:16px inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ln);border-radius:9px;padding:9px 8px;margin-top:2px}
@@ -150,7 +152,7 @@ const parcelOpts=(c,sel,blank)=>{const l=[...c.parcels];if(sel&&!l.includes(sel)
 function head(){const c=cur();
  const nm=c.name.replace(/(\d{2})\/(\d{2})/,(m,a,b)=>(+a+1)+'/'+(+b+1));
  return `<div class="row" style="margin-bottom:10px">${tab!=='res'?'<button class="btn o" data-a="back" aria-label="Atrás" style="padding:6px 14px;font-size:20px">←</button>':''}<h1 style="margin:0">🫒 Campaña de aceituna</h1></div><div id="sync" class="mu" style="margin:-6px 0 10px"></div>
- <div class="row" style="margin-bottom:12px"><select id="camp" style="margin:0">${S.camps.map(x=>`<option value="${x.id}"${x.id===c.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
+ <div class="row" style="margin-bottom:12px"><select id="camp" style="margin:0;flex:1;width:auto;min-width:0">${S.camps.map(x=>`<option value="${x.id}"${x.id===c.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
  <button class="btn" data-a="newc">＋ Campaña</button></div>
  ${adding?`<div class="card"><label>Nombre de la nueva campaña<input id="ncn" value="${esc(nm)}" data-enter="savec"></label>
  <label style="margin:8px 0;display:flex;gap:8px;align-items:center"><input type="checkbox" id="ncc" checked style="width:auto;margin:0"> Copiar pedazos y jornaleros de la campaña actual</label>
