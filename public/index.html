@@ -303,7 +303,7 @@ function vCmp(){return `<div class="card"><h2>Comparar campañas</h2><div class=
  ${S.camps.map(x=>{const q=calc(x);return `<tr><td>${esc(x.name)}</td><td class="r">${fm(q.kg)}</td><td class="r">${fm(q.litros)}</td><td class="r">${eur(q.ing+q.pac)}</td><td class="r">${eur(q.gas)}</td><td class="r"${q.ben<0?' style="color:var(--dg)"':''}>${eur(q.ben)}</td></tr>`}).join('')}</tbody></table></div></div>`}
 function vPac(){const c=cur(),rows=[...c.pac].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  const inp=(g,fl,t)=>`<input type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''} data-t="y" data-id="${g.id}" data-f="${fl}" value="${esc(g[fl]||'')}">`;
- return `<div class="stats"><div class="st hl"><span>Total PAC (subvención)</span><b data-calc="pacT"></b></div><div class="st"><span>Beneficio</span><b data-calc="ben"></b></div></div>
+ return `<div class="stats"><div class="st hl" style="grid-column:1/-1"><span>Total PAC (subvención)</span><b data-calc="pacT"></b></div></div>
  <div class="card"><h2>Apuntar ingreso de la PAC</h2><div class="g">
  <label>Fecha<input type="date" id="y-d" value="${lastDate||today()}"></label>
  <label>Importe (€)<input type="number" step="any" inputmode="decimal" id="y-a" data-enter="addy"></label></div>
