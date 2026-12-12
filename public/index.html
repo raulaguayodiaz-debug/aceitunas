@@ -176,7 +176,7 @@ function calc(c){const kg=sum(c.kilos,k=>k.kg),wr=c.kilos.filter(k=>k.rend>0),wk
 function calcMap(){const c=cur(),r=calc(c),m={};
  m.kg=fm(r.kg)+' kg';m.rend=r.rend?fm(r.rend)+' %':'—';m.litros=fm(r.litros)+' L';m.ing=eur(r.ing);
  m.gas=eur(r.gas);m.ben=eur(r.ben);m.dias=String(r.dias);m.jor=eur(r.jor);
- m.tkg=fm(r.kg);m.pacT=eur(r.pac);m.tab=eur(sum(c.abonos,a=>a.amount));m.tsac=fm(sum(c.abonos,a=>a.sacos));m.tol=fm(sum(c.parcels,p=>c.olivos[p]||0));c.abonos.forEach(a=>m['ol:'+a.id]=fm(c.olivos[a.parcel]||0));m.fd=String(c.fuera.length);m.fp=eur(sum(c.fuera,f=>f.amount));m.tlit=fm(sum(c.kilos,k=>k.kg*k.rend/100));m.gall=eur(r.gas);
+ m.tkg=fm(r.kg);m.pacT=eur(r.pac);m.tab=eur(sum(c.abonos,a=>a.amount));m.tsac=fm(sum(c.abonos,a=>a.sacos));c.abonos.forEach(a=>m['ol:'+a.id]=fm(c.olivos[a.parcel]||0));m.fd=String(c.fuera.length);m.fp=eur(sum(c.fuera,f=>f.amount));m.tlit=fm(sum(c.kilos,k=>k.kg*k.rend/100));m.gall=eur(r.gas);
  c.kilos.forEach(k=>m['lit:'+k.id]=k.rend?fm(k.kg*k.rend/100):'—');
  c.workers.forEach(w=>{m['wd:'+w.id]=String(w.days.length);m['wc:'+w.id]=c.jornal?eur(w.days.length*c.jornal):''});
  return m}
@@ -282,8 +282,8 @@ function vGas(){const c=cur(),rows=[...c.gastos].sort((a,b)=>a.date<b.date?1:a.d
 function vAbo(){const c=cur(),rows=[...c.abonos].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  const inp=(g,fl,t)=>`<input type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''} data-t="b" data-id="${g.id}" data-f="${fl}" value="${esc(g[fl]||'')}">`;
  const pb={};c.abonos.forEach(a=>{const p=a.parcel||'Sin pedazo';pb[p]=(pb[p]||0)+a.amount});
- return `<div class="stats"><div class="st hl"><span>Total abono</span><b data-calc="tab"></b></div><div class="st"><span>Kilos · Olivos</span><b><span data-calc="tsac"></span> · <span data-calc="tol"></span></b></div></div>
- <div class="card"><h2>Añadir abono</h2><div class="g">
+ return `<div class="stats"><div class="st hl" style="grid-column:1/-1"><span>Total abono</span><b data-calc="tab"></b></div></div>
+ <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Añadir abono</h2><span class="mu" style="font-weight:700;color:var(--ac)"><span data-calc="tsac"></span> kg</span></div><div class="g">
  <label>Fecha<input type="date" id="b-d" value="${lastDate||today()}"></label>
  <label>Pedazo<select id="b-p">${parcelOpts(c,lastParcel)}</select><div id="b-olw">${olHtml()}</div></label>
  <label>Kilos<input type="number" step="any" inputmode="decimal" id="b-s" data-enter="addb"></label>
