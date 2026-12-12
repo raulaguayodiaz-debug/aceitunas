@@ -4,56 +4,78 @@
 <meta charset="utf-8">
 <title>Campaña de aceituna</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f6f4ec;--cd:#fffdf7;--ink:#26301a;--mu:#6b705c;--ln:#e2dfd0;--ac:#4d6b1f;--aci:#fff;--dg:#a33a2a;--soft:#eef0df;
+:root{--bg:#edf2e4;--cd:#fbfcf6;--ink:#1c2b1d;--mu:#5f6f58;--ln:#d9e2cb;--ac:#4f7a24;--aci:#fff;--dg:#b0412e;--soft:#e3ebd3;--hero:#1e3b24;--gold:#e0b030;--t1:#e1ebc9;--t2:#f5e9c0;--t3:#d9e8dc;--fill:#f3f6ec;
+--hd:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14170f;--cd:#1d2216;--ink:#ecefdf;--mu:#9aa089;--ln:#2f3626;--ac:#a6c75a;--aci:#14170f;--dg:#e07a68;--soft:#262d1c;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#14170f;--cd:#1d2216;--ink:#ecefdf;--mu:#9aa089;--ln:#2f3626;--ac:#a6c75a;--aci:#14170f;--dg:#e07a68;--soft:#262d1c;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1810;--cd:#172619;--ink:#e8efde;--mu:#9fb08f;--ln:#27382a;--ac:#a9cc5a;--aci:#10200f;--dg:#ff9b88;--soft:#203322;--hero:#1c4a2b;--gold:#f0c24a;--t1:#1f3320;--t2:#2f2f18;--t3:#173026;--fill:#112016;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1810;--cd:#172619;--ink:#e8efde;--mu:#9fb08f;--ln:#27382a;--ac:#a9cc5a;--aci:#10200f;--dg:#ff9b88;--soft:#203322;--hero:#1c4a2b;--gold:#f0c24a;--t1:#1f3320;--t2:#2f2f18;--t3:#173026;--fill:#112016;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:96px}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Nunito Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:112px}
 #app{max-width:720px;margin:0 auto;padding:14px}
-h1{font:700 22px Georgia,"Times New Roman",serif;margin:2px 0 10px}
-h2{font:700 16px Georgia,serif;margin:0 0 8px}
-.card{background:var(--cd);border:1px solid var(--ln);border-radius:14px;padding:12px;margin:0 0 12px}
+h1{font:800 24px/1.1 var(--hd);margin:2px 0 10px;letter-spacing:-.01em;color:var(--hero)}
+h2{font:700 17px var(--hd);margin:0 0 10px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) h1{color:var(--gold)}}
+:root[data-theme="dark"] h1{color:var(--gold)}
+.card{background:var(--cd);border:1px solid var(--ln);border-radius:20px;padding:14px;margin:0 0 14px}
 .row{display:flex;gap:8px;align-items:center}
 .row>*{min-width:0}
 .row>.btn{flex:none}
 .row>select{flex:1;width:auto}
-.g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
-label{display:block;font-size:12px;color:var(--mu)}
-input,select{width:100%;font:16px inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ln);border-radius:9px;padding:9px 8px;margin-top:2px}
-.btn{background:var(--ac);color:var(--aci);border:0;border-radius:10px;padding:11px 14px;font:600 15px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
-.btn.o{background:transparent;color:var(--ac);border:1px solid var(--ac)}
-.btn.d{background:transparent;color:var(--dg);border:1px solid var(--dg)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+label{display:block;font-size:12px;font-weight:700;color:var(--mu)}
+input,select{width:100%;font:16px inherit;font-family:inherit;color:var(--ink);background:var(--fill);border:1.5px solid var(--ln);border-radius:12px;padding:10px;margin-top:3px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.btn{background:var(--ac);color:var(--aci);border:0;border-radius:14px;padding:12px 16px;font:700 15px inherit;font-family:inherit;cursor:pointer;white-space:nowrap;transition:transform .12s}
+.btn:active,nav button:active{transform:scale(.95)}
+.btn.o{background:transparent;color:var(--ac);border:1.5px solid var(--ac)}
+.btn.d{background:transparent;color:var(--dg);border:1.5px solid var(--dg)}
 .x{background:none;border:0;color:var(--mu);font-size:16px;padding:6px 8px;cursor:pointer}
 .x.arm{color:var(--dg);font-weight:700;font-size:13px}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-.st{background:var(--cd);border:1px solid var(--ln);border-radius:14px;padding:10px 12px}
-.st span{font-size:12px;color:var(--mu);display:block}
-.st b{font:700 20px Georgia,serif}
-.st.hl{background:var(--ac);color:var(--aci);border-color:var(--ac)}.st.hl span{color:inherit;opacity:.8}
-.neg{color:var(--dg)}.st.hl .neg{color:inherit}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.st{background:var(--cd);border-radius:20px;padding:12px 14px}
+.stats .st:nth-child(3n+1){background:var(--t1)}
+.stats .st:nth-child(3n+2){background:var(--t2)}
+.stats .st:nth-child(3n+3){background:var(--t3)}
+.st span{font-size:12px;font-weight:700;color:var(--mu);display:block}
+.st b{font:700 22px var(--hd)}
+.stats .st.hl{background:var(--hero);color:#f4f7ea}
+.st.hl span{color:#c9d8b4}.st.hl b{color:var(--gold)}
+.neg,.st.hl .neg{color:var(--dg)}
+.st.hl .neg{color:#ff9b88}
+.st.hl[style]{position:relative;overflow:hidden;padding:18px 16px 40px}
+.st.hl[style] b{font-size:36px}
+.st.hl[style]::before,.st.hl[style]::after{content:"";position:absolute;left:0;right:0;bottom:0;background-repeat:repeat-x}
+.st.hl[style]::before{height:26px;opacity:.45;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 26'%3E%3Cpath d='M0 13Q27.5 0 55 13T110 13V26H0Z' fill='%23e0b030'/%3E%3C/svg%3E");background-size:110px 26px;animation:ola 11s linear infinite reverse}
+.st.hl[style]::after{height:20px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 20'%3E%3Cpath d='M0 10Q22.5 0 45 10T90 10V20H0Z' fill='%23e0b030'/%3E%3C/svg%3E");background-size:90px 20px;animation:ola 7s linear infinite}
+@keyframes ola{to{background-position-x:90px}}
+@media (prefers-reduced-motion:reduce){.st.hl[style]::before,.st.hl[style]::after{animation:none}}
+.st input{background:rgba(255,255,255,.55);margin-top:6px}
 .tw{overflow-x:auto;margin:0 -4px}
 table{border-collapse:collapse;width:100%;font-size:14px}
-th{font-size:12px;color:var(--mu);text-align:left;font-weight:600;padding:4px}
+th{font-size:12px;color:var(--mu);text-align:left;font-weight:700;padding:4px}
 td{padding:3px 4px;vertical-align:middle}
-td input,td select{margin:0;padding:7px 6px;font-size:15px}
-tfoot td{font-weight:700;border-top:2px solid var(--ln);padding-top:8px}
+td input,td select{margin:0;padding:8px 6px;font-size:15px;border-radius:10px}
+tfoot td{font-weight:800;border-top:2px solid var(--ln);padding-top:8px}
 .r{text-align:right;white-space:nowrap}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.chip{background:var(--soft);border-radius:99px;padding:3px 4px 3px 11px;font-size:13px;display:inline-flex;align-items:center}
+.chip{background:var(--soft);border-radius:99px;padding:3px 4px 3px 12px;font-size:13px;font-weight:600;display:inline-flex;align-items:center}
 .chip .x{padding:2px 7px;font-size:13px}
-.bar{display:grid;grid-template-columns:90px 1fr auto;gap:8px;align-items:center;margin:6px 0;font-size:13px}
-.bar i{display:block;height:10px;border-radius:6px;background:var(--ac)}
-.big{font-size:14px;color:var(--mu);margin:6px 0}.big b{font:700 26px Georgia,serif;color:var(--ink)}
+.bar{display:grid;grid-template-columns:90px 1fr auto;gap:8px;align-items:center;margin:8px 0;font-size:13px}
+.bar>div{background:var(--soft);border-radius:8px;height:12px;overflow:hidden}
+.bar i{display:block;height:12px;border-radius:8px;background:linear-gradient(90deg,var(--ac),var(--gold))}
+.big{font-size:14px;color:var(--mu);margin:6px 0}.big b{font:800 30px var(--hd);color:var(--ink)}
 .mu{color:var(--mu);font-size:13px}
-.empty{color:var(--mu);text-align:center;padding:14px 0;font-size:14px}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--cd);border-top:1px solid var(--ln);display:grid;grid-template-columns:repeat(7,1fr);padding:6px 1px calc(6px + env(safe-area-inset-bottom,0px))}
-nav button{background:none;border:0;color:var(--mu);font:600 10px inherit;font-family:inherit;padding:6px 0;cursor:pointer;border-radius:10px}
+.empty{color:var(--mu);text-align:center;padding:16px 0;font-size:14px}
+nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));background:var(--hero);border-radius:24px;display:grid;grid-template-columns:repeat(7,1fr);padding:6px 4px;box-shadow:0 10px 28px rgba(14,30,18,.35);max-width:700px;margin:0 auto}
+nav button{background:none;border:0;color:#b6c9a2;font:700 10px inherit;font-family:inherit;padding:6px 0;cursor:pointer;border-radius:18px;transition:transform .15s,background .15s}
 nav button span{display:block;font-size:18px}
-nav button.on{color:var(--ac);background:var(--soft)}
-textarea{width:100%;min-height:70px;font:12px monospace;background:var(--bg);color:var(--ink);border:1px solid var(--ln);border-radius:9px;padding:8px}
+nav button.on{background:var(--gold);color:#1e3b24;transform:translateY(-3px)}
+textarea{width:100%;min-height:70px;font:12px monospace;background:var(--fill);color:var(--ink);border:1.5px solid var(--ln);border-radius:12px;padding:8px}
 </style>
 </head>
 <body>
@@ -96,6 +118,16 @@ function seed2526(){
  if(c&&(c.kilos.length||c.gastos.length||c.abonos.length))return;
  if(!c){c=newCamp('Campaña 25/26');S.camps.unshift(c)}
  Object.assign(c,{workers:w,kilos:k,abonos:ab,gastos:g,fuera:[]});S.cur=c.id}
+const HIST=[{"id":"h1819","name":"Campaña 18/19","price":2.05,"ing":0,"parcels":["Laguna","Cabaña","Habanero","Lagunillas","Cabaña(suelo)","Villar","Venta(revuelta)"],"olivos":{},"w":[],"k":[["2018-12-06","Lagunillas",981.0,"70054",17.14,"Vuelo"],["2018-12-15","Habanero",991.0,"70154",22.04,"Vuelo"],["2018-12-16","Habanero",726.0,"70171",22.05,"Vuelo"],["2018-12-22","Habanero",986.0,"70219",21.43,"Vuelo"],["2018-12-23","Lagunillas",844.0,"30464",16.86,"Vuelo"],["2018-12-23","Lagunillas",1040.0,"70238",17.14,"Vuelo"],["2018-12-29","Lagunillas",1190.0,"70316",20.29,"Vuelo"],["2018-12-30","Lagunillas",1200.0,"70337",20.23,"Vuelo"],["2018-12-31","Lagunillas",1077.0,"70357",19.58,"Vuelo"],["2019-01-06","Lagunillas",375.0,"70436",22.1,"Vuelo"],["2019-01-07","Habanero",1052.0,"70460",23.39,"Vuelo"],["2019-01-18","Habanero",1160.0,"31310",25.01,"Vuelo"],["2019-01-19","Habanero",1110.0,"31338",24.18,"Vuelo"],["2019-02-09","Cabaña",2502.0,"31894",24.52,"Vuelo"],["2019-02-10","Cabaña",709.0,"31932",26.11,"Vuelo"],["2019-02-10","Cabaña(suelo)",611.0,"31931",23.44,"Suelo"],["2019-02-16","Villar",110.0,"70889",16.7,"Vuelo"],["2019-03-03","Venta(revuelta)",544.0,"70967",26.16,"Suelo"]],"ab":[],"g":[["Otros",688.32,"Maquila almazara 0,04 €/kg aceituna"]]},{"id":"h2021","name":"Campaña 20/21","price":3.3573,"ing":0,"parcels":["Laguna","Cabaña","Habanero","Lagunillas"],"olivos":{"Laguna":60,"Cabaña":91,"Habanero":160,"Lagunillas":180},"w":[["Papa",["2020-12-06","2020-12-13","2020-12-19","2021-01-03","2021-01-06","2021-01-10","2021-01-23","2021-01-31","2021-02-13","2021-02-18","2021-02-19","2021-02-20","2021-02-21","2021-02-26","2021-02-27","2021-02-28","2021-03-20","2021-03-21"]],["Raul",["2020-12-06","2020-12-13","2020-12-19","2021-01-03","2021-01-06","2021-01-10","2021-01-23","2021-01-31","2021-02-03","2021-02-04","2021-02-05","2021-02-13","2021-02-14","2021-02-18","2021-02-19","2021-02-20","2021-02-21","2021-02-26","2021-02-14","2021-02-27","2021-02-28","2021-03-20","2021-03-21","2021-04-11","2021-04-17","2021-04-18","2021-04-24"]],["Noelia",["2020-12-06","2021-01-31","2021-02-14"]],["Antonio G",["2020-12-06","2021-02-19","2021-02-26"]]],"k":[["2020-12-06","Habanero",799.0,"A 30124",20.04],["2020-12-13","Habanero",371.0,"A 30186",19.55],["2020-12-19","Habanero",465.0,"A 30307",19.01],["2021-01-03","Habanero",414.0,"M 70258",21.57],["2021-01-06","Habanero",337.0,"M 30777",19.8],["2021-01-10","Laguna",675.0,"A 30815",18.82],["2021-01-23","Laguna",707.0,"A 31107",20.18],["2021-01-31","Cabaña",152.0,"S 31212",21.51],["2021-02-04","Cabaña",591.0,"M 31320",20.33],["2021-02-05","Cabaña",712.0,"M 31367",19.03],["2021-02-13","Cabaña",995.0,"M 31482",19.51],["2021-02-14","Habanero",135.0,"M 70572",24.24],["2021-02-18","Lagunillas",1098.0,"M 31654",17.14],["2021-02-19","Lagunillas",719.0,"M 31681",18.81],["","Lagunillas",725.0,"M 31688",14.3],["2021-02-20","Lagunillas",715.0,"M 31724",13.14],["2021-02-21","Lagunillas",587.0,"M 31748",18.46],["2021-02-26","Lagunillas",349.0,"M 31832",18.4],["","Lagunillas",365.0,"M 70731",20.1]],"ab":[["Laguna",250,0.22,55],["Cabaña",425,0.22,93.5],["Habanero",900,0.22,198],["Lagunillas",1025,0.22,225.5]],"g":[["Arreglos",70,"Arreglo máquina"],["Otros",16,"Cesnaero"],["Tala",331.5,"Tala olivo"],["Picar leña",195,"Picar"],["Riesgos laborales",70,""],["Gasolina máquina",189,"Estimado: 7 € por jornal"],["Gasolina máquina",10.9,""],["Gasolina máquina",5.95,""],["Gasolina máquina",6.05,""],["Gasolina máquina",6.1,""],["Gasolina máquina",9.91,""],["Gasolina máquina",6.1,""],["Gasolina máquina",6.2,""],["Gasolina máquina",10.9,""],["Gasolina máquina",6.35,""],["Gasolina máquina",6.35,""],["Gasolina máquina",6.35,""],["Gasolina máquina",6.55,""],["Gasolina máquina",6.55,""]]},{"id":"h2122","name":"Campaña 21/22","price":3.333,"ing":11566.56,"parcels":["Laguna","Cabaña","Habanero","Lagunillas"],"olivos":{},"w":[["Papa",["2021-12-04","2021-12-05","2021-12-12","2021-12-18","2021-12-19","2021-12-20","2022-01-02","2022-01-06","2022-01-09","2022-01-13","2022-01-14","2022-01-15","2022-01-16","2022-01-22","2022-01-23"]],["Raul",["2021-12-04","2021-12-05","2021-12-11","2021-12-12","2021-12-18","2021-12-19","2021-12-20","2022-01-02","2022-01-06","2022-01-09","2022-01-13","2022-01-14","2022-01-15","2022-01-16","2022-01-22","2022-01-23"]],["Noelia",["2021-12-05","2021-12-12","2021-12-19","2021-12-20","2022-01-02","2022-01-09","2022-01-16"]],["Antonio G",["2021-12-12","2021-12-19"]],["Keba",["2021-12-18","2021-12-19","2021-12-20","2022-01-02","=I23*0.19"]]],"k":[["2021-12-04","Laguna",780.0,"A 30112",18.02],["2021-12-05","Laguna",926.0,"A 30128",18.66],["2021-12-11","Cabaña",271.0,"A 20101",21.16],["2021-12-12","Cabaña",851.0,"A 20110",19.51],["","Cabaña",800.0,"A 20113",19.06],["2021-12-18","Cabaña",1073.0,"A 20200",21.25],["2021-12-19","Habanero",1720.0,"A 20214",23.41],["2021-12-20","Habanero",904.0,"A 20228",23.18],["","Habanero",724.0,"A 20231",24.29],["2022-01-02","Habanero",1104.0,"A 20310",20.79],["","Habanero",655.0,"A 20315",23.16],["2022-01-06","Cabaña",483.0,"A 20405",21.23],["2022-01-09","Lagunillas",817.0,"A 20464",13.22],["","Lagunillas",851.0,"A 20481",12.51],["2022-01-13","Habanero",867.0,"A 20528",22.04],["2022-01-14","Lagunillas",858.0,"A 20549",17.24],["2022-01-15","Lagunillas",954.0,"A 20580",17.95],["2022-01-16","Lagunillas",765.0,"A 20596",10.2],["","Lagunillas",756.0,"A 20608",14.29],["2022-01-22","Lagunillas",815.0,"A 20712",13.14],["2022-01-23","Lagunillas",859.0,"A 20724",17.11],["2022-01-29","Lagunillas",643.0,"R 20795",18.11]],"ab":[["Laguna",160,0.75,120],["Cabaña",280,0.75,210],["Habanero",480,0.75,360],["Lagunillas",425,0.78,331.5],["Lagunillas",75,0.78,58.5]],"g":[["Arreglos",38,"Arreglo máquina"],["Jornales",252,""],["Otros",15,"Seguridad Social"],["Riesgos laborales",70,""],["Otros",-350,"Jornales Juan (descuento)"],["Gasolina máquina",7.1,""],["Gasolina máquina",7.1,""],["Gasolina máquina",7.1,""],["Gasolina máquina",7.15,""],["Gasolina máquina",5.72,""],["Gasolina máquina",7.15,""],["Gasolina máquina",7.25,""],["Gasolina máquina",7.25,""],["Gasolina máquina",7.3,""],["Gasolina máquina",7.26,""],["Gasolina coche",50.0,""],["Gasolina coche",9.8,""],["Gasolina coche",9.8,""],["Gasolina coche",40.0,""],["Gasolina coche",20.0,""],["Gasolina coche",20.0,""]]},{"id":"h2223","name":"Campaña 22/23","price":4.81,"ing":0,"parcels":["Laguna","Cabaña","Habanero","Lagunillas","Lagunillas/La laguna","La laguna/Cabaña"],"olivos":{"Laguna":65,"Cabaña":95,"Habanero":190,"Lagunillas":170},"w":[["Papa",["2023-01-14","2023-01-15","2023-01-26"]],["Raul",[]],["Noelia",["2023-01-15"]],["Antonio G",["2023-01-14","2023-01-15","2023-01-26"]],["Keba",["2023-01-14","2023-01-15"]],["Tito Jose",["2023-01-14"]],["José Manuel",["2023-01-14"]],["Moro Jose",["2023-01-14"]]],"k":[["2023-01-14","Lagunillas/La laguna",932.0,"20128",9.44],["2023-01-14","Lagunillas",733.0,"20122",13.1],["2023-01-15","La laguna/Cabaña",486.0,"20138",15.32],["2023-01-26","Habanero",145.0,"20183",19.17]],"ab":[["Laguna",200,0.48,96],["Cabaña",325,0.48,156],["Lagunillas",475,0.48,228]],"g":[["Jornales",130,""],["Riesgos laborales",75.02,""],["Gasolina máquina",30,""],["Gasolina máquina",20,""]]}];
+function mk(h){const u=uid;return{id:h.id,name:h.name,price:h.price,ingOver:h.ing||0,jornal:0,parcels:h.parcels,olivos:h.olivos||{},
+ workers:h.w.map(x=>({id:u(),name:x[0],days:x[1]})),
+ kilos:h.k.map(x=>({id:u(),date:x[0],parcel:x[1],kg:x[2],sample:x[3],rend:x[4],tipo:x[5]||''})),
+ abonos:h.ab.map(x=>({id:u(),date:'',parcel:x[0],sacos:x[1],precio:x[2],amount:x[3]})),
+ gastos:h.g.map(x=>({id:u(),date:'',cat:x[0],parcel:'',note:x[2]||'',amount:x[1]})),fuera:[],pac:[]}}
+function seedHist(){let f=null;try{f=localStorage.getItem('hist_v1')}catch(e){}if(f)return false;let ch=false;
+ HIST.forEach(h=>{if(!S.camps.some(c=>c.id===h.id)){S.camps.push(mk(h));ch=true}});
+ try{localStorage.setItem('hist_v1','1')}catch(e){}
+ if(ch)S.camps.sort((a,b)=>a.name.localeCompare(b.name));return ch}
 function load(){load0();if(!S.s2526){seed2526();S.s2526=true;save()}}
 function load0(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&o.camps&&o.camps.length){S=o;S.camps.forEach(norm);return}}}catch(e){}
  const c=newCamp('Campaña 26/27');S={cur:c.id,camps:[c]}}
@@ -114,7 +146,8 @@ async function push(){if(busy){again=true;return}busy=true;
   setSync('☁️ Guardado en la nube')}
  catch(e){setSync('⚠️ No se pudo guardar en Firebase ('+(e.code||'error')+'). Sigue guardado en este dispositivo')}
  busy=false;if(again){again=false;schedulePush()}}
-async function initSync(){try{
+async function initSync(){await initSync0();if(synced&&seedHist()){render();save()}}
+async function initSync0(){try{
  setSync('☁️ Conectando…');
  const snap=await colRef().get();
  if(snap.metadata.fromCache){setSync('⚠️ Sin conexión con Firebase. Datos solo en este dispositivo');return}
@@ -141,6 +174,7 @@ function calcMap(){const c=cur(),r=calc(c),m={};
  c.kilos.forEach(k=>m['lit:'+k.id]=k.rend?fm(k.kg*k.rend/100):'—');
  c.workers.forEach(w=>{m['wd:'+w.id]=String(w.days.length);m['wc:'+w.id]=c.jornal?eur(w.days.length*c.jornal):''});
  return m}
+function olHtml(){return '<span id="b-ol" style="display:block;margin-top:4px;color:var(--ac);font-weight:700;font-size:13px"></span><button type="button" class="x" data-a="editol" style="padding:2px 0;font-size:13px;color:var(--ac);font-weight:700">✏️ Editar olivos</button>'}
 function updOl(){const e=document.getElementById('b-ol');if(e)e.textContent='🌳 '+fm(cur().olivos[val('b-p')]||0)+' olivos'}
 function paint(){updOl();const m=calcMap();document.querySelectorAll('[data-calc]').forEach(el=>{const k=el.dataset.calc;el.textContent=m[k]==null?'':m[k];
  if(k==='ben')el.classList.toggle('neg',calc(cur()).ben<0)})}
@@ -186,6 +220,7 @@ function vRes(){const c=cur(),r=calc(c);
  <div class="row" style="margin-top:8px"><button class="btn o" data-a="exp">Mostrar copia</button><button class="btn o" data-a="imp">Cargar copia</button></div><div class="mu" id="msg" style="margin-top:6px"></div>
  <div style="margin-top:12px"><button class="btn o" data-a="logout">Cerrar sesión</button></div></div>`}
 
+const TIPOS=['Suelo','Vuelo','Mezcla'];let lastTipo='';
 function vKil(){const c=cur();
  const rows=[...c.kilos].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  const f=(k,fl,t)=>`<input type="${t||'number'}" ${t==='text'||t==='date'?'':'step="any" inputmode="decimal"'} data-t="k" data-id="${k.id}" data-f="${fl}" value="${esc(k[fl]||'')}">`;
@@ -194,14 +229,15 @@ function vKil(){const c=cur();
  <label>Pedazo<select id="k-p">${parcelOpts(c,lastParcel)}</select></label>
  <label>Kg<input type="number" step="any" inputmode="decimal" id="k-kg" data-enter="addk"></label>
  <label>N.º muestra<input id="k-s" data-enter="addk"></label>
+ <label>Tipo<select id="k-t">${opts(TIPOS,lastTipo,'<option value="">—</option>')}</select></label>
  <label>Rendimiento (%)<input type="number" step="any" inputmode="decimal" id="k-r" data-enter="addk"></label>
- <div style="display:flex;align-items:flex-end"><button class="btn" style="width:100%" data-a="addk">Añadir</button></div></div></div>
+ <div style="grid-column:1/-1"><button class="btn" style="width:100%" data-a="addk">Añadir</button></div></div></div>
  <div class="card"><h2>Registro <span class="mu">· ${c.kilos.length} entradas</span></h2>
- ${rows.length?`<div class="tw"><table style="min-width:560px"><thead><tr><th>Día</th><th>Pedazo</th><th>Kg</th><th>Muestra</th><th>Rend. %</th><th class="r">Litros</th><th></th></tr></thead><tbody>
+ ${rows.length?`<div class="tw"><table style="min-width:660px"><thead><tr><th>Día</th><th>Pedazo</th><th>Kg</th><th>Tipo</th><th>Muestra</th><th>Rend. %</th><th class="r">Litros</th><th></th></tr></thead><tbody>
  ${rows.map(k=>`<tr><td style="min-width:128px">${f(k,'date','date')}</td><td style="min-width:104px"><select data-t="k" data-id="${k.id}" data-f="parcel">${parcelOpts(c,k.parcel)}</select></td>
- <td style="min-width:76px">${f(k,'kg')}</td><td style="min-width:64px">${f(k,'sample','text')}</td><td style="min-width:68px">${f(k,'rend')}</td>
+ <td style="min-width:76px">${f(k,'kg')}</td><td style="min-width:92px"><select data-t="k" data-id="${k.id}" data-f="tipo">${opts(TIPOS,k.tipo||'','<option value="">—</option>')}</select></td><td style="min-width:64px">${f(k,'sample','text')}</td><td style="min-width:68px">${f(k,'rend')}</td>
  <td class="r" data-calc="lit:${k.id}"></td><td><button class="x" data-a="delk" data-id="${k.id}">✕</button></td></tr>`).join('')}</tbody>
- <tfoot><tr><td colspan="2">Total</td><td data-calc="tkg"></td><td></td><td></td><td class="r" data-calc="tlit"></td><td></td></tr></tfoot></table></div>`:'<div class="empty">Todavía no hay kilos. Añade la primera recogida arriba.</div>'}</div>`}
+ <tfoot><tr><td colspan="2">Total</td><td data-calc="tkg"></td><td></td><td></td><td></td><td class="r" data-calc="tlit"></td><td></td></tr></tfoot></table></div>`:'<div class="empty">Todavía no hay kilos. Añade la primera recogida arriba.</div>'}</div>`}
 
 function vJor(){const c=cur();
  return `<div class="stats"><div class="st"><span>Jornales totales</span><b data-calc="dias"></b></div><div class="st"><span>Coste jornales</span><b data-calc="jor"></b></div></div>
@@ -234,7 +270,7 @@ function vAbo(){const c=cur(),rows=[...c.abonos].sort((a,b)=>a.date<b.date?1:a.d
  return `<div class="stats"><div class="st hl"><span>Total abono</span><b data-calc="tab"></b></div><div class="st"><span>Kilos · Olivos</span><b><span data-calc="tsac"></span> · <span data-calc="tol"></span></b></div></div>
  <div class="card"><h2>Añadir abono</h2><div class="g">
  <label>Fecha<input type="date" id="b-d" value="${lastDate||today()}"></label>
- <label>Pedazo<select id="b-p">${parcelOpts(c,lastParcel)}</select><span id="b-ol" style="display:block;margin-top:4px;color:var(--ac);font-weight:600;font-size:13px"></span></label>
+ <label>Pedazo<select id="b-p">${parcelOpts(c,lastParcel)}</select><div id="b-olw">${olHtml()}</div></label>
  <label>Kilos<input type="number" step="any" inputmode="decimal" id="b-s" data-enter="addb"></label>
  <label>€ por kilo<input type="number" step="any" inputmode="decimal" id="b-pr" data-enter="addb"></label>
  
@@ -293,7 +329,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='savec'){const n=val('ncn').trim()||'Campaña nueva',k=newCamp(n,$('#ncc').checked?c:null);S.camps.push(k);S.cur=k.id;adding=false;tab='kil';save();render();return}
  if(a==='addk'){const kg=num(val('k-kg'));if(!(kg>0)){focus('k-kg');return}
   lastDate=val('k-d')||today();lastParcel=val('k-p');
-  c.kilos.push({id:uid(),date:lastDate,parcel:lastParcel,kg,sample:val('k-s').trim(),rend:num(val('k-r'))});save();render();focus('k-kg');return}
+  c.kilos.push({id:uid(),date:lastDate,parcel:lastParcel,kg,sample:val('k-s').trim(),rend:num(val('k-r')),tipo:(lastTipo=val('k-t'))});save();render();focus('k-kg');return}
  if(a==='delk'){c.kilos=c.kilos.filter(x=>x.id!==id);save();render();return}
  if(a==='addd'){const w=c.workers.find(x=>x.id===id),d=val('d-'+id)||today();lastDate=d;if(!w.days.includes(d))w.days.push(d);save();render();return}
  if(a==='deld'){const w=c.workers.find(x=>x.id===id);w.days=w.days.filter(x=>x!==b.dataset.d);save();render();return}
@@ -309,6 +345,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='delf'){c.fuera=c.fuera.filter(x=>x.id!==id);save();render();return}
  if(a==='addy'){const am=num(val('y-a'));if(!(am>0)){focus('y-a');return}lastDate=val('y-d')||today();c.pac.push({id:uid(),date:lastDate,concept:val('y-c').trim(),amount:am});save();render();focus('y-c');return}
  if(a==='dely'){c.pac=c.pac.filter(x=>x.id!==id);save();render();return}
+ if(a==='editol'){const p=val('b-p'),w=document.getElementById('b-olw');w.innerHTML='<div class="row" style="margin-top:4px"><input type="number" inputmode="numeric" id="b-oi" data-enter="saveol" value="'+(c.olivos[p]||'')+'" placeholder="Olivos" style="margin:0;padding:7px 8px"><button type="button" class="btn" data-a="saveol" style="padding:9px 12px">Guardar</button><button type="button" class="x" data-a="cancelol">✕</button></div>';focus('b-oi');return}
+ if(a==='saveol'){c.olivos[val('b-p')]=num(val('b-oi'));save();document.getElementById('b-olw').innerHTML=olHtml();paint();return}
+ if(a==='cancelol'){document.getElementById('b-olw').innerHTML=olHtml();updOl();return}
  if(a==='addp'){const n=val('np').trim();if(n&&!c.parcels.includes(n)){c.parcels.push(n);c.olivos[n]=num(val('np-o'));save()}render();focus('np');return}
  if(a==='delp'){delete c.olivos[c.parcels.splice(+b.dataset.i,1)[0]];save();render();return}
  if(a==='delc'){if(was!=='c'){armed='c';render();return}S.camps=S.camps.filter(x=>x.id!==c.id);S.cur=S.camps[0].id;save();render();return}
@@ -320,7 +359,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 document.addEventListener('change',e=>{const t=e.target,c=cur();
  if(t.id==='camp'){S.cur=t.value;save();render();return}
  if(t.dataset.t==='ol'){c.olivos[t.dataset.p]=num(t.value);save();paint();return}
- if(t.id==='b-p'){updOl();return}
+ if(t.id==='b-p'){const w=document.getElementById('b-olw');if(w)w.innerHTML=olHtml();updOl();return}
  const f=t.dataset.f,k=t.dataset.t;if(!f)return;
  const o=k==='c'?c:({k:c.kilos,g:c.gastos,w:c.workers,b:c.abonos,f:c.fuera,y:c.pac}[k]||[]).find(x=>x.id===t.dataset.id);if(!o)return;
  o[f]=NUMF.includes(f)?num(t.value):t.value;
