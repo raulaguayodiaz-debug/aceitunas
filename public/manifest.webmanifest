@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "Campaña de aceituna",
+  "short_name": "Aceituna",
+  "description": "Kilos, jornales, abonos y gastos de la campaña de aceituna",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#edf2e4",
+  "theme_color": "#1e3b24",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Apuntar kilos", "url": "./#kil" },
+    { "name": "Apuntar gasto", "url": "./#gas" },
+    { "name": "Jornales", "url": "./#jor" }
+  ]
+}
