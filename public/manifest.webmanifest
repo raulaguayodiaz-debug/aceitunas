@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Campaña de aceituna",
-  "short_name": "Aceituna",
+  "name": "Gestión del Campo",
+  "short_name": "Gestión del Campo",
   "description": "Kilos, jornales, abonos y gastos de la campaña de aceituna",
   "lang": "es",
   "start_url": "./",
