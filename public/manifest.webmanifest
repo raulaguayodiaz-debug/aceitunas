@@ -17,6 +17,7 @@
   ],
   "shortcuts": [
     { "name": "Apuntar kilos", "url": "./#kil" },
+    { "name": "Apuntar tratamiento", "url": "./#tra" },
     { "name": "Apuntar gasto", "url": "./#gas" },
     { "name": "Jornales", "url": "./#jor" }
   ]

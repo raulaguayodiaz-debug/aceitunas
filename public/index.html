@@ -91,6 +91,12 @@ tfoot td{font-weight:800;border-top:2px solid var(--ln);padding-top:8px}
 .cht{width:100%;height:auto;display:block;margin:4px 0 8px}
 .cb{fill:var(--ac);opacity:.6}.cb.cur{fill:var(--gold);opacity:1}.cb.n{fill:var(--dg);opacity:.9}
 .cv{fill:var(--ink);font-size:11px;font-weight:700;text-anchor:middle}.cx{fill:var(--mu);font-size:11px;text-anchor:middle}.cz{stroke:var(--ln);stroke-width:1}
+.tr{border-top:1px solid var(--ln);padding:9px 0}.tr:first-of-type{border-top:0}
+.tr>summary,.tm>summary{font:600 15px/1.35 "Nunito Sans",system-ui,sans-serif}
+.tm{margin:8px 0 10px}.tm>summary{color:var(--ac);font-size:14px}.tm>div{margin-top:8px}
+.t1{font-weight:700}.t2{color:var(--mu);font-size:13px}
+.ps{display:inline-block;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:700;background:var(--soft);color:var(--ink)}.ps.w{background:var(--gold);color:#1e3b24}
+.warn{background:var(--t2);border-radius:16px;padding:10px 14px;margin:0 0 14px;font-size:14px}.warn div{margin-top:3px}
 nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));background:var(--hero);border-radius:24px;display:grid;grid-template-columns:repeat(7,1fr);padding:6px 4px;box-shadow:0 10px 28px rgba(14,30,18,.35);max-width:700px;margin:0 auto}
 nav button{background:none;border:0;color:#b6c9a2;font-size:10px;font-weight:700;font-family:inherit;padding:6px 0;cursor:pointer;border-radius:18px;transition:transform .15s,background .15s}
 nav button span{display:block;font-size:18px}
@@ -111,7 +117,7 @@ textarea{width:100%;min-height:70px;font:12px monospace;background:var(--fill);c
 const firebaseConfig={apiKey:"AIzaSyC_n6o44Z5Iw0-5hyQNcnwO5wpNVlVAE2k",authDomain:"campanadeaceitunas-992c6.firebaseapp.com",projectId:"campanadeaceitunas-992c6",storageBucket:"campanadeaceitunas-992c6.firebasestorage.app",messagingSenderId:"931559036187",appId:"1:931559036187:web:0d26fcee74e46971fc6fbe"};
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const NUMF=['kg','rend','amount','price','jornal','sacos','precio','olivos','ingOver','pVE','pV','pL'];
+const NUMF=['kg','rend','amount','price','jornal','sacos','precio','olivos','ingOver','pVE','pV','pL','ps','sup','ha','anyo'];
 const $=s=>document.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -127,8 +133,8 @@ function newCamp(name,from){return{id:uid(),name,price:3.56,pVE:PRECIOS.r[0][1],
  parcels:from?[...from.parcels]:['Laguna','Cabaña','Habanero','Lagunillas'],
  olivos:from?{...from.olivos}:{Laguna:65,Cabaña:95,Habanero:190,Lagunillas:170},
  workers:(from?from.workers.map(w=>w.name):['Raul','Noelia','Antonio G','Keba']).map(n=>({id:uid(),name:n,days:[]})),
- kilos:[],gastos:[],abonos:[],fuera:[],pac:[]}}
-function norm(c){c.pac=c.pac||[];(c.workers||[]).forEach(w=>{w.days=(w.days||[]).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d))});if(c.autoP===undefined&&!/^h\d/.test(c.id)&&isPast(c))c.autoP=false;if(autoOn(c)){c.pVE=PRECIOS.r[0][1];c.pV=PRECIOS.r[1][1];c.pL=PRECIOS.r[2][1]}(c.kilos||[]).forEach(k=>{if(k.tipo==='Mezcla')k.tipo='Revuelta'});c.abonos=c.abonos||[];c.fuera=c.fuera||[];if(!c.olivos){c.olivos={};const d={Laguna:65,Cabaña:95,Habanero:190,Lagunillas:170};c.parcels.forEach(p=>{if(d[p])c.olivos[p]=d[p]})}}
+ kilos:[],gastos:[],abonos:[],fuera:[],pac:[],tratas:[],pdata:from?JSON.parse(JSON.stringify(from.pdata||{})):{}}}
+function norm(c){c.pac=c.pac||[];(c.workers||[]).forEach(w=>{w.days=(w.days||[]).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d))});if(c.autoP===undefined&&!/^h\d/.test(c.id)&&isPast(c))c.autoP=false;if(autoOn(c)){c.pVE=PRECIOS.r[0][1];c.pV=PRECIOS.r[1][1];c.pL=PRECIOS.r[2][1]}(c.kilos||[]).forEach(k=>{if(k.tipo==='Mezcla')k.tipo='Revuelta'});c.abonos=c.abonos||[];c.fuera=c.fuera||[];c.tratas=c.tratas||[];c.pdata=c.pdata||{};if(!c.olivos){c.olivos={};const d={Laguna:65,Cabaña:95,Habanero:190,Lagunillas:170};c.parcels.forEach(p=>{if(d[p])c.olivos[p]=d[p]})}}
 function seed2526(){
  const k=[['2025-12-07','Cabaña',408,'A 30125',19],['2025-12-08','Cabaña',294,'A 20011',18],['2025-12-27','Cabaña',129,'R 30299',19],['2025-12-27','Laguna',460,'A 30306',17],['2025-12-08','Laguna',762,'A 20117',19],['2026-01-06','Laguna',153,'A 30423',18],['2026-02-20','Lagunillas',730,'R 70668',17],['2026-02-21','Lagunillas',813,'R 70691',19],['2026-02-23','Lagunillas',404,'R 70745',17]].map(r=>({id:uid(),date:r[0],parcel:r[1],kg:r[2],sample:r[3],rend:r[4]}));
  const J=['2025-12-07','2025-12-08','2025-12-27','2026-01-03'];
@@ -213,7 +219,7 @@ function autoOn(c){return c.autoP===undefined?(!/^h\d/.test(c.id)&&!isPast(c)):c
 function priceOf(c,t){const f=t==='Vuelo'?'pVE':t==='Revuelta'?'pV':t==='Suelo'?'pL':'';if(!f)return c.price;const v=autoOn(c)?PRECIOS.r[{pVE:0,pV:1,pL:2}[f]][1]:c[f];return v>0?v:c.price}
 function calc(c){const kg=sum(c.kilos,k=>k.kg),wr=c.kilos.filter(k=>k.rend>0),wk=sum(wr,k=>k.kg);
  const rend=wk?sum(wr,k=>k.kg*k.rend)/wk:0,litros=kg*rend/100,ing=c.ingOver>0?c.ingOver:sum(c.kilos,k=>k.kg*(k.rend>0?k.rend:rend)/100*priceOf(c,k.tipo));
- const dias=sum(c.workers,w=>w.days.length),jor=dias*c.jornal,gas=sum(c.gastos,g=>g.amount)+sum(c.abonos||[],g=>g.amount)+jor;
+ const dias=sum(c.workers,w=>w.days.length),jor=dias*c.jornal,gas=sum(c.gastos,g=>g.amount)+sum(c.abonos||[],g=>g.amount)+sum(c.tratas||[],t=>t.amount)+jor;
  const pac=sum(c.pac||[],p=>p.amount);return{kg,rend,litros,ing,pac,dias,jor,gas,ben:ing+pac-gas,clit:litros>0?gas/litros:0,ckg:kg>0?gas/kg:0,pmin:litros>0?Math.max(0,(gas-pac)/litros):0,pmed:litros>0?ing/litros:0}}
 function calcMap(){const c=cur(),r=calc(c),m={};
  m.kg=fm(r.kg)+' kg';m.rend=r.rend?fm(r.rend)+' %':'—';m.litros=fm(r.litros)+' L';m.ing=eur(r.ing);
@@ -221,7 +227,16 @@ function calcMap(){const c=cur(),r=calc(c),m={};
  const be=r.litros>0,sgn=(v,u)=>(v<0?'−':'+')+f2(Math.abs(v))+' '+u;
  m.pmin=be?f2(r.pmin)+' €/L':'—';m.clit=be?f2(r.clit)+' €/L':'—';m.pmed=be?f2(r.pmed)+' €/L':'—';m.ckg=r.kg>0?f2(r.ckg)+' €/kg':'—';m.bkg=r.kg>0?sgn(r.ben/r.kg,'€/kg'):'—';
  m.verd=!be?'Apunta kilos con rendimiento para calcularlo':r.pmed>=r.pmin?'✅ Con tu precio medio cubres costes':'⚠️ Con tu precio medio pierdes '+f2(r.pmin-r.pmed)+' €/L';
- PRECIOS.r.forEach((p,i)=>m['m'+i]=be?sgn(p[1]-r.pmin,'€/L'):'—');m.dias=String(r.dias);m.jor=eur(r.jor);
+ PRECIOS.r.forEach((p,i)=>m['m'+i]=be?sgn(p[1]-r.pmin,'€/L'):'—');
+ ens(c);m.ttr=eur(sum(c.tratas,t=>t.amount));m.tn=String(c.tratas.length);
+ let tha=0,tol=0,kh=0,hh=0,ko=0,oo=0;
+ c.parcels.forEach(p=>{const d=c.pdata[p]||{},ks=c.kilos.filter(k=>k.parcel===p),kg=sum(ks,k=>k.kg),ol=c.olivos[p]||0,ha=d.ha||0,
+  lit=sum(ks,k=>k.kg*(k.rend>0?k.rend:r.rend)/100),
+  dir=sum(c.gastos.filter(g=>g.parcel===p),g=>g.amount)+sum(c.abonos.filter(a=>a.parcel===p),a=>a.amount)+sum(c.tratas.filter(t=>t.parcel===p),t=>t.amount);
+  tha+=ha;tol+=ol;if(ha>0){hh+=ha;kh+=kg}if(ol>0){oo+=ol;ko+=kg}
+  m['pkg:'+p]=fm(kg)+' kg';m['pko:'+p]=ol>0&&kg>0?fm(kg/ol)+' kg':'—';m['pkh:'+p]=ha>0&&kg>0?fm(kg/ha)+' kg/ha':'—';
+  m['pdn:'+p]=ol>0&&ha>0?fm(ol/ha)+' olivos/ha':'—';m['plt:'+p]=kg>0?fm(lit)+' L':'—';m['pcs:'+p]=eur(dir)});
+ m.tha=fm(tha)+' ha';m.tol=fm(tol);m.tkh=hh>0&&kh>0?fm(kh/hh)+' kg/ha':'—';m.tko=oo>0&&ko>0?fm(ko/oo)+' kg':'—';m.dias=String(r.dias);m.jor=eur(r.jor);
  m.tkg=fm(r.kg);m.pacT=eur(r.pac);m.tab=eur(sum(c.abonos,a=>a.amount));m.tsac=fm(sum(c.abonos,a=>a.sacos));c.abonos.forEach(a=>m['ol:'+a.id]=fm(c.olivos[a.parcel]||0));m.fd=String(c.fuera.length);m.fp=eur(sum(c.fuera,f=>f.amount));m.tlit=fm(sum(c.kilos,k=>k.kg*k.rend/100));m.gall=eur(r.gas);
  c.kilos.forEach(k=>m['lit:'+k.id]=k.rend?fm(k.kg*k.rend/100):'—');
  c.workers.forEach(w=>{m['wd:'+w.id]=String(w.days.length);m['wc:'+w.id]=c.jornal?eur(w.days.length*c.jornal):''});
@@ -246,7 +261,7 @@ function head(){const c=cur();
  <label style="margin:8px 0;display:flex;gap:8px;align-items:center"><input type="checkbox" id="ncc" checked style="width:auto;margin:0"> Copiar pedazos y jornaleros de la campaña actual</label>
  <div class="row"><button class="btn" data-a="savec">Crear campaña</button><button class="btn o" data-a="cancelc">Cancelar</button></div></div>`:''}`}
 
-function nav(){const t=[['res','📊','Resumen'],['kil','🫒','Kilos'],['jor','👷','Jornales'],['abo','🌱','Abono'],['gas','💶','Gastos'],['fue','🚜','Fuera'],['pac','🏛️','PAC']];
+function nav(){const t=[['res','📊','Resumen'],['kil','🫒','Kilos'],['jor','👷','Jornales'],['abo','🌿','Campo'],['gas','💶','Gastos'],['fue','🚜','Fuera'],['pac','🏛️','PAC']];
  return `<nav>${t.map(x=>`<button data-a="tab" data-v="${x[0]}" class="${tab===x[0]?'on':''}"><span>${x[1]}</span>${x[2]}</button>`).join('')}</nav>`}
 
 function bars(o,f){const e=Object.entries(o).sort((a,b)=>b[1]-a[1]);if(!e.length)return '<div class="empty">Sin datos todavía</div>';
@@ -270,7 +285,7 @@ function beCard(c){const mk=autoOn(c)?PRECIOS.r.map((p,i)=>`<div class="mk"><spa
  <p class="mu" style="margin:10px 0 0">Gastos (jornales y abono incluidos) menos PAC, entre los litros. Será más exacto cuando tengas todos los kilos apuntados.</p></div>`}
 function vRes(){const c=cur(),r=calc(c);
  const pk={};c.kilos.forEach(k=>{const p=k.parcel||'Sin pedazo';pk[p]=(pk[p]||0)+k.kg});
- const gc={};c.gastos.forEach(g=>gc[g.cat]=(gc[g.cat]||0)+g.amount);if(r.jor)gc['Jornales']=r.jor;const ab=sum(c.abonos,a=>a.amount);if(ab)gc['Abono']=(gc['Abono']||0)+ab;
+ const gc={};c.gastos.forEach(g=>gc[g.cat]=(gc[g.cat]||0)+g.amount);if(r.jor)gc['Jornales']=r.jor;const ab=sum(c.abonos,a=>a.amount);if(ab)gc['Abono']=(gc['Abono']||0)+ab;const trc=sum(c.tratas||[],t=>t.amount);if(trc)gc['Tratamientos']=(gc['Tratamientos']||0)+trc;
  const st=(l,k,h)=>`<div class="st${h?' hl':''}"><span>${l}</span><b data-calc="${k}"></b></div>`;
  return `<div class="stats">${st('Kilos recogidos','kg')}${st('Rendimiento medio','rend')}${st('Litros de aceite','litros')}${st('Ingresos por kilos','ing')}${st('Ingresos PAC','pacT')}${st('Gastos','gas')}<div class="st hl" style="grid-column:1/-1"><span>Beneficio (ingresos + PAC − gastos)</span><b data-calc="ben"></b></div></div>
  ${beCard(c)}
@@ -329,7 +344,7 @@ function vJor(){const c=cur();
 
 function vGas(){const c=cur(),rows=[...c.gastos].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  const inp=(g,fl,t)=>`<input type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''} data-t="g" data-id="${g.id}" data-f="${fl}" value="${esc(g[fl]||'')}">`;
- return `<div class="stats"><div class="st hl" style="grid-column:1/-1"><span>Total gastos (incluye abono${c.jornal?' y jornales':''})</span><b data-calc="gall"></b></div></div>
+ return `<div class="stats"><div class="st hl" style="grid-column:1/-1"><span>Total gastos (incluye abono${c.jornal?', jornales':''} y tratamientos)</span><b data-calc="gall"></b></div></div>
  <div class="card"><h2>Añadir gasto</h2><div class="g">
  <label>Fecha<input type="date" id="g-d" value="${lastDate||today()}"></label>
  <label>Concepto<select id="g-c">${opts(CATS,'')}</select></label>
@@ -343,6 +358,66 @@ function vGas(){const c=cur(),rows=[...c.gastos].sort((a,b)=>a.date<b.date?1:a.d
  <td style="min-width:100px"><select data-t="g" data-id="${g.id}" data-f="parcel">${parcelOpts(c,g.parcel,'General')}</select></td>
  <td style="min-width:110px">${inp(g,'note','text')}</td><td style="min-width:80px">${inp(g,'amount','number')}</td><td><button class="x" data-a="delg" data-id="${g.id}">✕</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Todavía no hay gastos.</div>'}</div>`}
 
+/* ---- Campo: abono · tratamientos · parcelas ---- */
+const ens=c=>{c.tratas=c.tratas||[];c.pdata=c.pdata||{};return c};
+let campoV='abo';
+const PLAGAS=['Repilo','Mosca del olivo','Prays','Barrenillo','Cochinilla','Tuberculosis','Malas hierbas','Abonado foliar','Otro'];
+const VARS=['Picual','Arbequina','Hojiblanca','Cornicabra','Lechín','Verdial','Manzanilla','Empeltre','Picudo','Otra'];
+const addDays=(d,n)=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return '';const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+const fmtD=d=>d?d.slice(8,10)+'/'+d.slice(5,7):'';
+const psLibre=t=>t.date&&t.ps>0?addDays(t.date,t.ps):'';
+function psWarn(c,parcel,date){let hit=null;(c.tratas||[]).forEach(t=>{const l=psLibre(t);if(l&&(!t.parcel||t.parcel===parcel)&&date>=t.date&&date<l&&(!hit||l>hit.l))hit={l,p:t.prod}});return hit}
+function psActive(c){const o={},hoy=today();(c.tratas||[]).forEach(t=>{const l=psLibre(t);if(l&&l>hoy&&t.date<=hoy){const k=t.parcel||'Todas las parcelas';if(!o[k]||l>o[k].l)o[k]={l,p:t.prod}}});return o}
+function trCSV(c){ens(c);const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',n=v=>v>0?String(v).replace('.',','):'',D=d=>d?d.split('-').reverse().join('/'):'';
+ const h=['Fecha','Parcela','Ref. SIGPAC','Cultivo','Producto','Nº registro','Plaga o motivo','Dosis','Superficie tratada (ha)','Plazo de seguridad (días)','Libre para recoger desde','Aplicador','Coste (€)','Nota'];
+ const rows=[...c.tratas].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).map(t=>[D(t.date),t.parcel||'Todas',t.parcel?((c.pdata[t.parcel]||{}).sigpac||''):'','Olivo',t.prod,t.reg,t.plaga,t.dosis,n(t.sup),n(t.ps),D(psLibre(t)),t.apl,n(t.amount),t.note]);
+ return [h,...rows].map(r=>r.map(q).join(';')).join('\r\n')}
+function dlFile(name,text,type){const blob=new Blob(['\ufeff'+text],{type:type+';charset=utf-8'});
+ try{const f=new File([blob],name,{type});if(isIOS&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}}catch(e){}
+ const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+function vCampo(){ens(cur());
+ return `<div class="seg">${[['abo','Abono'],['tra','Tratamientos'],['par','Parcelas']].map(([k,l])=>`<button type="button" data-a="campov" data-v="${k}" class="${k===campoV?'on':''}">${l}</button>`).join('')}</div>`+({abo:vAbo,tra:vTra,par:vPar}[campoV]||vAbo)()}
+function trRow(c,t){const l=psLibre(t),act=l&&l>today()&&t.date<=today(),id=`data-t="t" data-id="${t.id}"`;
+ const inp=(f,ty)=>`<input type="${ty}" ${ty==='number'?'step="any" inputmode="decimal"':''} ${id} data-f="${f}" value="${esc(t[f]||'')}">`;
+ const pl=PLAGAS.includes(t.plaga)||!t.plaga?PLAGAS:[...PLAGAS,t.plaga];
+ return `<details class="tr"><summary><span class="t1">${fmtD(t.date)} · ${esc(t.parcel||'Todas')} · ${esc(t.prod)}</span><br><span class="t2">${esc(t.plaga||'')}${t.dosis?' · '+esc(t.dosis):''}</span>${l?` <span class="ps${act?' w':''}">${act?'⚠️ hasta '+fmtD(l):'PS '+t.ps+' d'}</span>`:''}</summary>
+ <div style="margin-top:10px"><div class="g"><label>Fecha${inp('date','date')}</label><label>Pedazo<select ${id} data-f="parcel">${parcelOpts(c,t.parcel,'Todas')}</select></label></div>
+ <label>Producto${inp('prod','text')}</label>
+ <div class="g" style="margin-top:8px"><label>Plaga o motivo<select ${id} data-f="plaga">${opts(pl,t.plaga||'')}</select></label><label>Dosis${inp('dosis','text')}</label>
+ <label>Nº de registro${inp('reg','text')}</label><label>Plazo de seguridad (días)${inp('ps','number')}</label>
+ <label>Superficie (ha)${inp('sup','number')}</label><label>Coste (€)${inp('amount','number')}</label></div>
+ <label>Aplicador${inp('apl','text')}</label><label style="display:block;margin-top:8px">Nota${inp('note','text')}</label>
+ <button class="btn d" style="margin-top:10px" data-a="delt" data-id="${t.id}">Borrar tratamiento</button></div></details>`}
+function vTra(){const c=ens(cur()),rows=[...c.tratas].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0),act=psActive(c),ak=Object.keys(act);
+ const prods=[...new Set(c.tratas.map(t=>t.prod).filter(Boolean))],ap=[...c.tratas].reverse().find(t=>t.apl);
+ return `${ak.length?`<div class="warn"><b>⚠️ Plazo de seguridad activo</b>${ak.map(k=>`<div>${esc(k)}: no recoger hasta el ${fmtD(act[k].l)} <span class="mu">(${esc(act[k].p)})</span></div>`).join('')}</div>`:''}
+ <div class="stats"><div class="st"><span>Tratamientos</span><b data-calc="tn"></b></div><div class="st"><span>Coste</span><b data-calc="ttr"></b></div></div>
+ <div class="card"><h2>Apuntar tratamiento</h2><p class="mu" style="margin:-4px 0 10px">Registro propio para tener los datos a mano y exportarlos. No se envía al cuaderno oficial. Si apuntas aquí el coste, no lo repitas en Gastos.</p>
+ <div class="g"><label>Fecha<input type="date" id="t-d" value="${lastDate||today()}"></label><label>Pedazo<select id="t-p">${parcelOpts(c,lastParcel,'Todas')}</select></label></div>
+ <label>Producto<input id="t-pr" list="t-prods" autocomplete="off" data-enter="addt"></label><datalist id="t-prods">${prods.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+ <div class="g" style="margin-top:8px"><label>Plaga o motivo<select id="t-pl">${opts(PLAGAS,'')}</select></label><label>Dosis<input id="t-do" placeholder="Ej.: 2 L/ha" data-enter="addt"></label></div>
+ <details class="tm"><summary>Más datos: registro, plazo de seguridad, aplicador…</summary><div>
+ <div class="g"><label>Nº de registro<input id="t-reg" data-enter="addt"></label><label>Plazo de seguridad (días)<input id="t-ps" type="number" inputmode="numeric" data-enter="addt"></label>
+ <label>Superficie (ha)<input id="t-sup" type="number" step="any" inputmode="decimal" placeholder="Auto" data-enter="addt"></label><label>Coste (€)<input id="t-am" type="number" step="any" inputmode="decimal" data-enter="addt"></label></div>
+ <label>Aplicador<input id="t-ap" value="${esc(ap?ap.apl:'')}" data-enter="addt"></label><label style="display:block;margin-top:8px">Nota<input id="t-n" data-enter="addt"></label></div></details>
+ <button class="btn" style="width:100%" data-a="addt">Apuntar tratamiento</button></div>
+ <div class="card"><h2>Registro <span class="mu">· ${rows.length} tratamientos</span></h2>
+ ${rows.length?rows.map(t=>trRow(c,t)).join('')+'<button class="btn o" style="width:100%;margin-top:10px" data-a="expt">📄 Descargar cuaderno (CSV)</button>':'<div class="empty">Todavía no hay tratamientos.</div>'}</div>`}
+function vPar(){const c=ens(cur());
+ const inp=(p,f,ty,ph)=>`<input type="${ty}" ${ty==='number'?'step="any" inputmode="decimal"':''} data-t="pd" data-p="${esc(p)}" data-f="${f}" value="${esc((c.pdata[p]||{})[f]||'')}"${ph?` placeholder="${ph}"`:''}>`;
+ const kv=(l,k,p)=>`<div class="kv"><span>${l}</span><b data-calc="${k}:${esc(p)}"></b></div>`;
+ return `<div class="stats"><div class="st"><span>Superficie</span><b data-calc="tha"></b></div><div class="st"><span>Olivos</span><b data-calc="tol"></b></div><div class="st"><span>Kg por hectárea</span><b data-calc="tkh"></b></div><div class="st"><span>Kg por olivo</span><b data-calc="tko"></b></div></div>
+ <datalist id="vars">${VARS.map(v=>`<option value="${v}">`).join('')}</datalist>
+ ${c.parcels.map(p=>{const d=c.pdata[p]||{};return `<div class="card"><h2>${esc(p)}</h2>
+ <div class="g"><label>Hectáreas${inp(p,'ha','number')}</label><label>Olivos<input type="number" inputmode="numeric" data-t="ol" data-p="${esc(p)}" value="${c.olivos[p]||''}"></label>
+ <label>Variedad<input list="vars" autocomplete="off" data-t="pd" data-p="${esc(p)}" data-f="variedad" value="${esc(d.variedad||'')}"></label>
+ <label>Secano o riego<select data-t="pd" data-p="${esc(p)}" data-f="riego">${opts(['Secano','Riego'],d.riego||'','<option value=""></option>')}</select></label>
+ <label>Año de plantación${inp(p,'anyo','number')}</label><label>Ref. SIGPAC${inp(p,'sigpac','text','Pol:Parc:Rec')}</label></div>
+ <label>Notas${inp(p,'notas','text')}</label>
+ <div style="margin-top:10px">${kv('Kilos recogidos','pkg',p)}${kv('Kg por olivo','pko',p)}${kv('Kg por hectárea','pkh',p)}${kv('Densidad','pdn',p)}${kv('Litros de aceite','plt',p)}${kv('Gastos directos','pcs',p)}</div></div>`}).join('')||'<div class="empty">Añade tu primer pedazo.</div>'}
+ <p class="mu" style="margin:-6px 0 14px">Gastos directos: abono, tratamientos y gastos apuntados a ese pedazo, sin jornales.</p>
+ <div class="card"><h2>Añadir pedazo</h2><div class="row"><input id="np" placeholder="Nombre" data-enter="addp" style="margin:0"><input id="np-o" type="number" inputmode="numeric" placeholder="Olivos" data-enter="addp" style="width:96px;margin:0"><button class="btn o" data-a="addp">Añadir</button></div>
+ <p class="mu" style="margin:8px 0 0">Para quitar un pedazo: Resumen → Ajustes de la campaña.</p></div>`}
 function vAbo(){const c=cur(),rows=[...c.abonos].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  const inp=(g,fl,t)=>`<input type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''} data-t="b" data-id="${g.id}" data-f="${fl}" value="${esc(g[fl]||'')}">`;
  const pb={};c.abonos.forEach(a=>{const p=a.parcel||'Sin pedazo';pb[p]=(pb[p]||0)+a.amount});
@@ -418,18 +493,26 @@ function vFue(){const c=cur(),rows=[...c.fuera].sort((a,b)=>a.date<b.date?1:a.da
  ${rows.length?`<div class="tw"><table style="min-width:560px"><thead><tr><th>Fecha</th><th>Con quién</th><th>€</th><th>Nota</th><th></th></tr></thead><tbody>
  ${rows.map(g=>`<tr><td style="min-width:128px">${inp(g,'date','date')}</td><td style="min-width:110px">${inp(g,'who','text')}</td><td style="min-width:76px">${inp(g,'amount','number')}</td><td style="min-width:110px">${inp(g,'note','text')}</td><td><button class="x" data-a="delf" data-id="${g.id}">✕</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Todavía no has apuntado jornales fuera.</div>'}</div>`}
 
-function render(){if(!authReady){$('#app').innerHTML='<p class="mu" style="padding:20px">Cargando…</p>';return}if(!USER){$('#app').innerHTML=vLogin();return}$('#app').innerHTML=head()+({res:vRes,kil:vKil,jor:vJor,abo:vAbo,gas:vGas,fue:vFue,pac:vPac,cmp:vCmp}[tab])()+nav();paint();setSync(syncMsg);document.querySelectorAll('#app .x:not([aria-label])').forEach(b=>b.setAttribute('aria-label','Borrar'))}
+function render(){if(!authReady){$('#app').innerHTML='<p class="mu" style="padding:20px">Cargando…</p>';return}if(!USER){$('#app').innerHTML=vLogin();return}$('#app').innerHTML=head()+({res:vRes,kil:vKil,jor:vJor,abo:vCampo,gas:vGas,fue:vFue,pac:vPac,cmp:vCmp}[tab])()+nav();paint();setSync(syncMsg);document.querySelectorAll('#app .x:not([aria-label])').forEach(b=>b.setAttribute('aria-label','Borrar'))}
 const val=id=>{const e=document.getElementById(id);return e?e.value:''};
 const focus=id=>setTimeout(()=>{const e=document.getElementById(id);e&&e.focus()},0);
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;
  const a=b.dataset.a,id=b.dataset.id,c=cur(),was=armed;armed=null;
  if(a==='bar'){const f=barFn;barFn=null;hideBar();if(f)f();return}
- const pre=/^del[kgbyfdwp]$/.test(a)?JSON.stringify(c):null;
+ const pre=/^del[kgbyfdwpt]$/.test(a)?JSON.stringify(c):null;
  if(pre)setTimeout(()=>{if(JSON.stringify(cur())!==pre){const cid=c.id;showBar('Eliminado','Deshacer',()=>undoTo(cid,pre),6000)}},0);
  if(a==='install'){if(deferredPrompt){const p=deferredPrompt;deferredPrompt=null;p.prompt();p.userChoice.finally(()=>render())}return}
  if(a==='hideios'){try{localStorage.setItem('ios_tip','1')}catch(e){}render();return}
  if(a==='cmpm'){cmpM=b.dataset.v;render();return}
+ if(a==='campov'){campoV=b.dataset.v;render();return}
+ if(a==='addt'){ens(c);const pr=val('t-pr').trim();if(!pr){focus('t-pr');return}
+  lastDate=val('t-d')||today();lastParcel=val('t-p');
+  let sup=num(val('t-sup'));if(!(sup>0))sup=lastParcel?((c.pdata[lastParcel]||{}).ha||0):sum(c.parcels,p=>(c.pdata[p]||{}).ha||0);
+  c.tratas.push({id:uid(),date:lastDate,parcel:lastParcel,prod:pr,plaga:val('t-pl'),dosis:val('t-do').trim(),reg:val('t-reg').trim(),ps:num(val('t-ps')),sup,apl:val('t-ap').trim(),amount:num(val('t-am')),note:val('t-n').trim()});
+  save();render();focus('t-pr');return}
+ if(a==='delt'){ens(c);c.tratas=c.tratas.filter(x=>x.id!==id);save();render();return}
+ if(a==='expt'){dlFile('tratamientos_'+(c.name||'campana').replace(/[^\wáéíóúñ]+/gi,'_')+'.csv',trCSV(c),'text/csv');return}
  if(a==='login'){$('#lg-m').textContent='Entrando…';auth.signInWithEmailAndPassword(val('lg-e').trim(),val('lg-p')).catch(err=>{$('#lg-m').textContent=(err.code==='auth/network-request-failed')?'Sin conexión a internet.':'Correo o contraseña incorrectos.'});return}
  if(a==='logout'){try{localStorage.removeItem(KEY)}catch(e){}auth.signOut().then(()=>location.reload());return}
  if(a==='tab'){go(b.dataset.v);return}
@@ -439,7 +522,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='savec'){const n=val('ncn').trim()||'Campaña nueva',k=newCamp(n,$('#ncc').checked?c:null);S.camps.push(k);S.cur=k.id;adding=false;tab='kil';save();render();return}
  if(a==='addk'){const kg=num(val('k-kg'));if(!(kg>0)){focus('k-kg');return}
   lastDate=val('k-d')||today();lastParcel=val('k-p');
-  c.kilos.push({id:uid(),date:lastDate,parcel:lastParcel,kg,sample:val('k-s').trim(),rend:num(val('k-r')),tipo:(lastTipo=val('k-t'))});save();render();focus('k-kg');return}
+  c.kilos.push({id:uid(),date:lastDate,parcel:lastParcel,kg,sample:val('k-s').trim(),rend:num(val('k-r')),tipo:(lastTipo=val('k-t'))});const pw=psWarn(c,lastParcel,lastDate);save();render();focus('k-kg');if(pw)showBar('⚠️ Plazo de seguridad hasta el '+fmtD(pw.l),'Vale',()=>{},9000);return}
  if(a==='delk'){c.kilos=c.kilos.filter(x=>x.id!==id);save();render();return}
  if(a==='addd'){const w=c.workers.find(x=>x.id===id),d=val('d-'+id)||today();lastDate=d;if(!w.days.includes(d))w.days.push(d);save();render();return}
  if(a==='deld'){const w=c.workers.find(x=>x.id===id);w.days=w.days.filter(x=>x!==b.dataset.d);save();render();return}
@@ -472,8 +555,9 @@ document.addEventListener('change',e=>{const t=e.target,c=cur();
  if(t.id==='autoP'){c.autoP=t.checked;if(!c.autoP)PRECIOS.r.forEach(p=>{if(!(c[p[3]]>0))c[p[3]]=p[1]});save();render();return}
  if(t.dataset.t==='ol'){c.olivos[t.dataset.p]=num(t.value);save();paint();return}
  if(t.id==='b-p'){const w=document.getElementById('b-olw');if(w)w.innerHTML=olHtml();updOl();return}
+ if(t.dataset.t==='pd'){ens(c);const pp=t.dataset.p,ff=t.dataset.f;(c.pdata[pp]=c.pdata[pp]||{})[ff]=NUMF.includes(ff)?num(t.value):t.value;save();paint();return}
  const f=t.dataset.f,k=t.dataset.t;if(!f)return;
- const o=k==='c'?c:({k:c.kilos,g:c.gastos,w:c.workers,b:c.abonos,f:c.fuera,y:c.pac}[k]||[]).find(x=>x.id===t.dataset.id);if(!o)return;
+ const o=k==='c'?c:({k:c.kilos,g:c.gastos,w:c.workers,b:c.abonos,f:c.fuera,y:c.pac,t:c.tratas}[k]||[]).find(x=>x.id===t.dataset.id);if(!o)return;
  o[f]=NUMF.includes(f)?num(t.value):t.value;
  if(k==='b'&&(f==='sacos'||f==='precio')&&o.sacos>0&&o.precio>0){o.amount=o.sacos*o.precio;const ai=document.querySelector('input[data-t="b"][data-id="'+o.id+'"][data-f="amount"]');if(ai)ai.value=o.amount}
  if(k==='c'&&f==='name'){o.name=t.value.trim()||o.name;const op=document.querySelector('#camp option[value="'+c.id+'"]');if(op)op.textContent=o.name}
@@ -535,7 +619,7 @@ function refreshPrices(){let ch=false;const a=[PRECIOS.r[0][1],PRECIOS.r[1][1],P
  if(ch)save(true);if(USER&&!editing())render()}
 async function loadPrecios(){try{const r=await fetch('precios.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json();
  if(applyPrecios(j)){try{localStorage.setItem('precios_v1',JSON.stringify(j))}catch(e){}refreshPrices()}}catch(e){}}
-function tabFromHash(){const t=location.hash.slice(1);return ['res','kil','jor','abo','gas','fue','pac','cmp'].includes(t)?t:'res'}
+function tabFromHash(){const t=location.hash.slice(1);if(t==='tra'||t==='par'){campoV=t;return 'abo'}return ['res','kil','jor','abo','gas','fue','pac','cmp'].includes(t)?t:'res'}
 tab=tabFromHash();
 let hist=[],exitArmed=false;
 function toast(m){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:#26301a;color:#fff;padding:9px 14px;border-radius:99px;font-size:14px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none';document.body.appendChild(t)}t.textContent=m;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>{t.style.opacity=0},2000)}
