@@ -1,6 +1,6 @@
 /* Service worker · Campaña de aceituna
    Sube el número de VERSION cada vez que cambies index.html, para que los móviles se actualicen. */
-const VERSION = 'aceituna-v9';
+const VERSION = 'aceituna-v4';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const LIBS = [
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
