@@ -120,7 +120,7 @@ textarea{width:100%;min-height:70px;font:12px monospace;background:var(--fill);c
 const firebaseConfig={apiKey:"AIzaSyC_n6o44Z5Iw0-5hyQNcnwO5wpNVlVAE2k",authDomain:"campanadeaceitunas-992c6.firebaseapp.com",projectId:"campanadeaceitunas-992c6",storageBucket:"campanadeaceitunas-992c6.firebasestorage.app",messagingSenderId:"931559036187",appId:"1:931559036187:web:0d26fcee74e46971fc6fbe"};
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v12 · 21 dic 2026';
+const APP_V='v13 · 21 dic 2026';
 const NUMF=['kg','rend','amount','price','jornal','sacos','precio','olivos','ingOver','pVE','pV','pL','ps','sup','ha','anyo'];
 const $=s=>document.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -347,13 +347,13 @@ function vRes(){const c=cur(),r=calc(c);
  const gc={};c.gastos.forEach(g=>gc[g.cat]=(gc[g.cat]||0)+g.amount);if(r.jor)gc['Jornales']=r.jor;const ab=sum(c.abonos,a=>a.amount);if(ab)gc['Abono']=(gc['Abono']||0)+ab;const trc=sum(c.tratas||[],t=>t.amount);if(trc)gc['Tratamientos']=(gc['Tratamientos']||0)+trc;
  const st=(l,k,h)=>`<div class="st${h?' hl':''}"><span>${l}</span><b data-calc="${k}"></b></div>`;
  return `<div class="stats">${st('Kilos recogidos','kg')}${st('Rendimiento medio','rend')}${st('Litros de aceite','litros')}${st('Ingresos por kilos','ing')}${st('Ingresos PAC','pacT')}${st('Gastos','gas')}<div class="st hl" style="grid-column:1/-1"><span>Beneficio (ingresos + PAC − gastos)</span><b data-calc="ben"></b></div></div>
- ${beCard(c)}
- ${simCard(c,r)}
- ${fcCard(c,r)}
  <div class="card"><h2>Precio del aceite en origen · Jaén</h2>
  ${PRECIOS.r.map(p=>`<div class="row" style="margin:8px 0"><span style="flex:1"><b>${p[0]}</b><br><span class="mu">${p[2]} · aceituna de ${p[4]}</span></span><b style="font:700 20px var(--hd)">${fm(p[1])} €/kg</b></div>`).join('')}
  ${autoOn(c)?'<div class="mu" style="margin-top:6px">✓ Estos precios se aplican solos a esta campaña.</div>':'<button class="btn" data-a="usep3" style="width:100%;margin-top:6px">Aplicar estos precios a esta campaña</button>'}
  <p class="mu" style="margin:8px 0 0">${PRECIOS.base==='mes'?'Último mes':'Semana'} ${PRECIOS.fecha} · ${PRECIOS.fuente}. Los ingresos se calculan con el virgen extra para vuelo, el virgen para revuelta y el lampante para suelo.</p>${priceNote()}</div>
+ ${beCard(c)}
+ ${simCard(c,r)}
+ ${fcCard(c,r)}
  <div class="card"><h2>Kilos por pedazo</h2>${bars(pk,v=>fm(v)+' kg')}</div>
  <div class="card"><h2>Gastos por concepto</h2>${bars(gc,eur)}</div>
  ${S.camps.length>1?'<button class="btn o" data-a="tab" data-v="cmp" style="width:100%;margin:0 0 14px">📊 Comparar campañas</button>':''}
