@@ -1,6 +1,6 @@
 /* Service worker · Campaña de aceituna
    Sube el número de VERSION cada vez que cambies index.html, para que los móviles se actualicen. */
-const VERSION = 'aceituna-v1';
+const VERSION = 'aceituna-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const LIBS = [
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
@@ -49,6 +49,18 @@ async function swr(req) {
   return hit || (await net) || Response.error();
 }
 
+// Precio del aceite: siempre intenta la red (cambia cada día) y, sin cobertura, usa el último guardado.
+async function netFirst(req) {
+  const c = await caches.open(VERSION);
+  try {
+    const res = await Promise.race([fetch(req, { cache: 'no-cache' }), new Promise((_, no) => setTimeout(no, 4000))]);
+    if (res && res.ok) c.put(req, res.clone());
+    return res;
+  } catch (err) {
+    return (await c.match(req, { ignoreSearch: true })) || Response.error();
+  }
+}
+
 // Librerías de Firebase (la URL lleva la versión, no cambia nunca).
 async function cacheFirst(req) {
   const hit = await caches.match(req);
@@ -63,7 +75,7 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
   if (u.origin === location.origin) {
-    e.respondWith(r.mode === 'navigate' ? page(r) : swr(r));
+    e.respondWith(r.mode === 'navigate' ? page(r) : u.pathname.endsWith('/precios.json') ? netFirst(r) : swr(r));
   } else if (u.href.startsWith('https://www.gstatic.com/firebasejs/')) {
     e.respondWith(cacheFirst(r));
   } else if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') {

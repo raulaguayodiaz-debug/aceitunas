@@ -237,7 +237,10 @@ function bars(o,f){const e=Object.entries(o).sort((a,b)=>b[1]-a[1]);if(!e.length
  const mx=Math.max(...e.map(x=>x[1]),1);
  return e.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><div><i style="width:${Math.max(3,v/mx*100)}%"></i></div><b>${f(v)}</b></div>`).join('')}
 
-const PRECIOS={fecha:'3-9 dic 2026',fuente:'Poolred / ASAJA-Jaén',r:[['Virgen extra',3.02,'Jaén','pVE','vuelo'],['Virgen',2.90,'media Poolred','pV','revuelta'],['Lampante',2.59,'Jaén','pL','suelo']]};
+/* base:'semana' usa la media de la última semana; 'mes' usa la del último mes (más estable). */
+const PRECIOS={base:'semana',fecha:'',iso:'',fuente:'',otro:null,r:[['Virgen extra',0,'Jaén','pVE','vuelo'],['Virgen',0,'media España','pV','revuelta'],['Lampante',0,'Jaén','pL','suelo']]};
+/* Último dato conocido al preparar la app; precios.json (se actualiza cada día) lo sustituye. */
+applyPrecios({fecha:'2026-12-18',fuente:'Poolred · COAG Jaén',semana:{txt:'12-18 dic 2026',pVE:2.79,pV:2.34,pL:2.04,origen:{pVE:'Jaén',pV:'media España',pL:'Jaén'}},mes:{txt:'19 nov-18 dic',pVE:3.04,pV:2.6,pL:2.48}});
 function vRes(){const c=cur(),r=calc(c);
  const pk={};c.kilos.forEach(k=>{const p=k.parcel||'Sin pedazo';pk[p]=(pk[p]||0)+k.kg});
  const gc={};c.gastos.forEach(g=>gc[g.cat]=(gc[g.cat]||0)+g.amount);if(r.jor)gc['Jornales']=r.jor;const ab=sum(c.abonos,a=>a.amount);if(ab)gc['Abono']=(gc['Abono']||0)+ab;
@@ -246,7 +249,7 @@ function vRes(){const c=cur(),r=calc(c);
  <div class="card"><h2>Precio del aceite en origen · Jaén</h2>
  ${PRECIOS.r.map(p=>`<div class="row" style="margin:8px 0"><span style="flex:1"><b>${p[0]}</b><br><span class="mu">${p[2]} · aceituna de ${p[4]}</span></span><b style="font:700 20px var(--hd)">${fm(p[1])} €/kg</b></div>`).join('')}
  ${autoOn(c)?'<div class="mu" style="margin-top:6px">✓ Estos precios se aplican solos a esta campaña.</div>':'<button class="btn" data-a="usep3" style="width:100%;margin-top:6px">Aplicar estos precios a esta campaña</button>'}
- <p class="mu" style="margin:8px 0 0">Semana ${PRECIOS.fecha} · ${PRECIOS.fuente}. Los ingresos se calculan con el virgen extra para vuelo, el virgen para revuelta y el lampante para suelo.</p></div>
+ <p class="mu" style="margin:8px 0 0">${PRECIOS.base==='mes'?'Último mes':'Semana'} ${PRECIOS.fecha} · ${PRECIOS.fuente}. Los ingresos se calculan con el virgen extra para vuelo, el virgen para revuelta y el lampante para suelo.</p>${priceNote()}</div>
  <div class="card"><h2>Kilos por pedazo</h2>${bars(pk,v=>fm(v)+' kg')}</div>
  <div class="card"><h2>Gastos por concepto</h2>${bars(gc,eur)}</div>
  ${S.camps.length>1?'<button class="btn o" data-a="tab" data-v="cmp" style="width:100%;margin:0 0 14px">📊 Comparar campañas</button>':''}
@@ -463,6 +466,23 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
   reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)ask(w)})})
  }).catch(()=>{})})}
 
+/* ---- Precio del aceite: se lee de precios.json (lo actualiza precios.mjs cada día) ---- */
+function applyPrecios(j){const key=PRECIOS.base,s=j&&j[key];
+ if(!s||!(s.pVE>0)||!(s.pL>0))return false;
+ if(j.fecha&&PRECIOS.iso&&j.fecha<PRECIOS.iso)return false;
+ ['pVE','pV','pL'].forEach((k,i)=>{if(s[k]>0)PRECIOS.r[i][1]=s[k];if(s.origen&&s.origen[k])PRECIOS.r[i][2]=s.origen[k]});
+ const o=j[key==='semana'?'mes':'semana'];
+ PRECIOS.fecha=s.txt||PRECIOS.fecha;PRECIOS.iso=j.fecha||PRECIOS.iso;PRECIOS.fuente=j.fuente||PRECIOS.fuente;
+ PRECIOS.otro=o&&o.pVE>0?o:null;return true}
+function priceNote(){let h='';const o=PRECIOS.otro,f=v=>v>0?fm(v):'—';
+ if(o)h+='<p class="mu" style="margin:6px 0 0">'+(PRECIOS.base==='mes'?'Última semana':'Último mes')+' ('+esc(o.txt||'')+'): extra '+f(o.pVE)+' · virgen '+f(o.pV)+' · lampante '+f(o.pL)+' €/kg</p>';
+ if(PRECIOS.iso){const d=Math.round((Date.now()-Date.parse(PRECIOS.iso+'T12:00:00'))/864e5);if(d>10)h+='<p class="mu" style="margin:6px 0 0;color:var(--dg)">⚠️ Precio sin actualizar desde hace '+d+' días</p>'}
+ return h}
+function refreshPrices(){let ch=false;const a=[PRECIOS.r[0][1],PRECIOS.r[1][1],PRECIOS.r[2][1]];
+ S.camps.forEach(c=>{if(autoOn(c)&&(c.pVE!==a[0]||c.pV!==a[1]||c.pL!==a[2])){c.pVE=a[0];c.pV=a[1];c.pL=a[2];ch=true}});
+ if(ch)save(true);if(USER&&!editing())render()}
+async function loadPrecios(){try{const r=await fetch('precios.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json();
+ if(applyPrecios(j)){try{localStorage.setItem('precios_v1',JSON.stringify(j))}catch(e){}refreshPrices()}}catch(e){}}
 function tabFromHash(){const t=location.hash.slice(1);return ['res','kil','jor','abo','gas','fue','pac','cmp'].includes(t)?t:'res'}
 tab=tabFromHash();
 let hist=[],exitArmed=false;
@@ -475,7 +495,9 @@ window.addEventListener('popstate',e=>{const s=e.state;
  exitArmed=true;setTimeout(()=>{exitArmed=false},2000);toast('Pulsa otra vez atrás para salir');
  hist=[];tab='res';try{history.pushState({tab:'res',n:0},'','#res')}catch(err){}render()});
 try{history.replaceState({base:true},'');history.pushState({tab:tab,n:0},'','#'+tab)}catch(e){}
+try{applyPrecios(JSON.parse(localStorage.getItem('precios_v1')))}catch(e){}
 load();render();auth.onAuthStateChanged(u=>{authReady=true;USER=u;synced=false;render();if(u)initSync()});
+loadPrecios();
 </script>
 </body>
 </html>

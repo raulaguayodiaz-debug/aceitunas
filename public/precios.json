@@ -1,0 +1,19 @@
+{
+  "fecha": "2026-12-18",
+  "fuente": "Poolred · COAG Jaén",
+  "url": "https://www.agroclm.com/2026/12/18/precio-medio-en-origen-del-aceite-de-oliva-18-diciembre-2026/",
+  "semana": {
+    "txt": "12-18 dic 2026",
+    "pVE": 2.79,
+    "pV": 2.34,
+    "pL": 2.04,
+    "origen": { "pVE": "Jaén", "pV": "media España", "pL": "Jaén" }
+  },
+  "mes": {
+    "txt": "19 nov-18 dic",
+    "pVE": 3.04,
+    "pV": 2.6,
+    "pL": 2.48,
+    "origen": { "pVE": "Jaén", "pV": "Jaén", "pL": "Jaén" }
+  }
+}
