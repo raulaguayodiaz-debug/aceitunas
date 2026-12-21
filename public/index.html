@@ -85,6 +85,8 @@ tfoot td{font-weight:800;border-top:2px solid var(--ln);padding-top:8px}
 .kv{display:flex;justify-content:space-between;gap:10px;margin:7px 0;font-size:14px}.kv b{font-weight:700;text-align:right}
 .mk{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:14px}.mk span{flex:1}.mk b{font-weight:700}
 .good{color:var(--ac)}
+.dd>summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}.dd>summary::after{float:none}
+.dd>summary small{order:5;flex:0 0 100%;font:400 13px "Nunito Sans",system-ui,sans-serif;color:var(--mu);margin-top:3px}.dd>summary small.neg{color:var(--dg)}.dd>summary small.good{color:var(--ac)}
 .seg{display:flex;gap:6px;overflow-x:auto;margin:0 -4px 10px;padding:0 4px 4px}
 .seg button{flex:none;border:1.5px solid var(--ln);background:transparent;color:var(--ink);border-radius:99px;padding:7px 13px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer}
 .seg button.on{background:var(--ac);color:var(--aci);border-color:var(--ac)}
@@ -118,7 +120,7 @@ textarea{width:100%;min-height:70px;font:12px monospace;background:var(--fill);c
 const firebaseConfig={apiKey:"AIzaSyC_n6o44Z5Iw0-5hyQNcnwO5wpNVlVAE2k",authDomain:"campanadeaceitunas-992c6.firebaseapp.com",projectId:"campanadeaceitunas-992c6",storageBucket:"campanadeaceitunas-992c6.firebasestorage.app",messagingSenderId:"931559036187",appId:"1:931559036187:web:0d26fcee74e46971fc6fbe"};
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v11 · 21 dic 2026';
+const APP_V='v12 · 21 dic 2026';
 const NUMF=['kg','rend','amount','price','jornal','sacos','precio','olivos','ingOver','pVE','pV','pL','ps','sup','ha','anyo'];
 const $=s=>document.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -303,7 +305,7 @@ const PRECIOS={base:'semana',fecha:'',iso:'',fuente:'',otro:null,r:[['Virgen ext
 applyPrecios({fecha:'2026-12-18',fuente:'Poolred · COAG Jaén',semana:{txt:'12-18 dic 2026',pVE:2.79,pV:2.34,pL:2.04,origen:{pVE:'Jaén',pV:'media España',pL:'Jaén'}},mes:{txt:'19 nov-18 dic',pVE:3.04,pV:2.6,pL:2.48}});
 const f2=n=>n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:'always'});
 function beCard(c){const mk=autoOn(c)?PRECIOS.r.map((p,i)=>`<div class="mk"><span><b>${p[0]}</b> a ${f2(p[1])} €/L</span><b data-calc="m${i}"></b></div>`).join(''):'';
- return `<div class="card"><h2>¿Salgo ganando?</h2>
+ return `<details class="card dd" data-od="be"${od('be')}><summary>¿Salgo ganando?<small data-calc="verd"></small></summary><div style="margin-top:12px">
  <div class="mu">Precio mínimo del aceite para no perder</div><div class="pm" data-calc="pmin"></div>
  <div style="margin:4px 0 12px;font-weight:700" data-calc="verd"></div>
  <div class="kv"><span>Coste por litro de aceite</span><b data-calc="clit"></b></div>
@@ -311,7 +313,7 @@ function beCard(c){const mk=autoOn(c)?PRECIOS.r.map((p,i)=>`<div class="mk"><spa
  <div class="kv"><span>Precio medio que aplicas</span><b data-calc="pmed"></b></div>
  <div class="kv"><span>Beneficio por kg de aceituna</span><b data-calc="bkg"></b></div>
  ${mk?'<div class="mu" style="margin-top:12px">Si vendieras hoy, margen por litro:</div>'+mk:''}
- <p class="mu" style="margin:10px 0 0">Gastos (jornales y abono incluidos) menos PAC, entre los litros. Será más exacto cuando tengas todos los kilos apuntados.</p></div>`}
+ <p class="mu" style="margin:10px 0 0">Gastos (jornales y abono incluidos) menos PAC, entre los litros. Será más exacto cuando tengas todos los kilos apuntados.</p></div></details>`}
 /* ---- Simulador de precio y previsión ---- */
 let simP=null;
 const simSp=q=>simP>0?simP:(q.pmed>0?q.pmed:PRECIOS.r[0][1]);
@@ -323,7 +325,7 @@ function forecast(c,r){
  const pl=prev.filter(x=>x.lit>0),rp=pl.length?sum(pl,x=>x.lit)/sum(pl,x=>x.kg)*100:0,gp=prev.filter(x=>x.gas>0);
  return{olNow,sc,avgKg:olNow*avg,rend:r.rend>0?r.rend:rp,gas:Math.max(r.gas,gp.length?sum(gp,x=>x.gas)/gp.length:0)}}
 function simCard(c,r){const sp=simSp(r),v=Math.min(5,Math.max(1,Math.round(sp*20)/20));
- return `<div class="card"><h2>🎛️ ¿Y si cambia el precio?</h2>
+ return `<details class="card dd" data-od="sim"${od('sim')}><summary>🎛️ ¿Y si cambia el precio?<small>Mueve el precio y mira cuánto ganarías</small></summary><div style="margin-top:12px">
  <div class="mu">Precio del aceite que simulas</div><div class="pm" data-calc="simv"></div>
  <input type="range" id="sim-r" min="1" max="5" step="0.05" value="${v}" aria-label="Precio del aceite en euros por litro">
  <div class="seg" style="margin:6px 0 10px"><button type="button" data-a="simset" data-v="med">Mi precio medio</button><button type="button" data-a="simset" data-v="min">Precio mínimo</button><button type="button" data-a="simset" data-v="ve">Virgen extra hoy</button><button type="button" data-a="simset" data-v="lam">Lampante hoy</button></div>
@@ -332,14 +334,14 @@ function simCard(c,r){const sp=simSp(r),v=Math.min(5,Math.max(1,Math.round(sp*20
  <div class="kv"><span>Frente a ahora</span><b data-calc="simd"></b></div>
  <div class="kv"><span>Margen sobre el precio mínimo</span><b data-calc="simm"></b></div>
  <div class="kv"><span>Cada 10 céntimos del litro son</span><b data-calc="sim10"></b></div>
- ${r.litros>0?'':'<p class="mu" style="margin:8px 0 0">Apunta kilos con rendimiento para que el simulador pueda calcular.</p>'}</div>`}
+ ${r.litros>0?'':'<p class="mu" style="margin:8px 0 0">Apunta kilos con rendimiento para que el simulador pueda calcular.</p>'}</div></details>`}
 function fcCard(c,r){const fc=forecast(c,r);
- if(!fc)return '<div class="card"><h2>🔮 Previsión de la campaña</h2><p class="mu" style="margin:0">Para estimarla necesito al menos una campaña anterior con kilos recogidos y el número de olivos de cada pedazo.</p></div>';
- return `<div class="card"><h2>🔮 Previsión de la campaña</h2>
- <p class="mu" style="margin:-4px 0 10px">Tus ${fm(fc.olNow)} olivos con lo que dieron las campañas anteriores${fc.rend>0?', rendimiento '+fm(fc.rend)+' %':''}, al precio del simulador.</p>
+ if(!fc)return '<details class="card dd" data-od="fc"'+od('fc')+'><summary>🔮 Previsión de la campaña<small>Kilos y beneficio esperados</small></summary><p class="mu" style="margin:12px 0 0">Para estimarla necesito al menos una campaña anterior con kilos recogidos y el número de olivos de cada pedazo.</p></details>';
+ return `<details class="card dd" data-od="fc"${od('fc')}><summary>🔮 Previsión de la campaña<small>Kilos y beneficio esperados</small></summary><div style="margin-top:12px">
+ <p class="mu" style="margin:0 0 10px">Tus ${fm(fc.olNow)} olivos con lo que dieron las campañas anteriores${fc.rend>0?', rendimiento '+fm(fc.rend)+' %':''}, al precio del simulador.</p>
  ${fc.sc.map((x,i)=>`<div class="kv"><span><b>${x.n}</b> · <span data-calc="fk${i}"></span> kg${fc.rend>0?` · <span data-calc="fl${i}"></span> L`:''}</span><b data-calc="fb${i}"></b></div>`).join('')}
  <div class="kv" style="margin-top:10px"><span>Llevas recogido</span><b data-calc="fprog"></b></div>
- <p class="mu" style="margin:8px 0 0">Beneficio = litros × precio simulado + PAC − gastos previstos (<span data-calc="fgas"></span>, lo mayor entre los de ahora y la media de campañas anteriores). Es orientativo: el olivar da más un año que otro.</p></div>`}
+ <p class="mu" style="margin:8px 0 0">Beneficio = litros × precio simulado + PAC − gastos previstos (<span data-calc="fgas"></span>, lo mayor entre los de ahora y la media de campañas anteriores). Es orientativo: el olivar da más un año que otro.</p></div></details>`}
 function vRes(){const c=cur(),r=calc(c);
  const pk={};c.kilos.forEach(k=>{const p=k.parcel||'Sin pedazo';pk[p]=(pk[p]||0)+k.kg});
  const gc={};c.gastos.forEach(g=>gc[g.cat]=(gc[g.cat]||0)+g.amount);if(r.jor)gc['Jornales']=r.jor;const ab=sum(c.abonos,a=>a.amount);if(ab)gc['Abono']=(gc['Abono']||0)+ab;const trc=sum(c.tratas||[],t=>t.amount);if(trc)gc['Tratamientos']=(gc['Tratamientos']||0)+trc;
@@ -374,6 +376,8 @@ function vRes(){const c=cur(),r=calc(c);
  <div class="row" style="margin-top:12px;justify-content:space-between"><span class="mu">Versión ${APP_V}</span><button class="btn o" data-a="hardreload" style="padding:6px 12px;font-size:13px">🔄 Recargar la app</button></div></div>`}
 
 let setOpen=false;
+let openD={};try{openD=JSON.parse(localStorage.getItem('det_v1'))||{}}catch(e){}
+const od=k=>openD[k]?' open':'';
 const TIPOS=['Suelo','Vuelo','Revuelta'];let lastTipo='';
 function vKil(){const c=cur();
  const rows=[...c.kilos].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
@@ -705,7 +709,7 @@ document.addEventListener('input',e=>{if(e.target.id==='sim-r'){simP=num(e.targe
 document.addEventListener('keydown',e=>{const a=e.target.dataset&&e.target.dataset.enter;
  if(e.key==='Enter'&&a){const b=document.querySelector('[data-a="'+a+'"]');if(b)b.click()}});
 
-document.addEventListener('toggle',e=>{if(e.target.id==='setd')setOpen=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.id==='setd')setOpen=e.target.open;const k=e.target.dataset&&e.target.dataset.od;if(k){openD[k]=e.target.open;try{localStorage.setItem('det_v1',JSON.stringify(openD))}catch(x){}}},true);
 /* ---- Barra de aviso (deshacer / actualizar) ---- */
 let barFn=null,barT=null,deferredPrompt=null,swReg=null;
 function hideBar(){const b=document.getElementById('bar');if(b)b.style.display='none';clearTimeout(barT)}
