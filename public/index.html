@@ -118,6 +118,7 @@ textarea{width:100%;min-height:70px;font:12px monospace;background:var(--fill);c
 const firebaseConfig={apiKey:"AIzaSyC_n6o44Z5Iw0-5hyQNcnwO5wpNVlVAE2k",authDomain:"campanadeaceitunas-992c6.firebaseapp.com",projectId:"campanadeaceitunas-992c6",storageBucket:"campanadeaceitunas-992c6.firebasestorage.app",messagingSenderId:"931559036187",appId:"1:931559036187:web:0d26fcee74e46971fc6fbe"};
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
+const APP_V='v8 · 21 dic 2026';
 const NUMF=['kg','rend','amount','price','jornal','sacos','precio','olivos','ingOver','pVE','pV','pL','ps','sup','ha','anyo'];
 const $=s=>document.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -137,11 +138,12 @@ function newCamp(name,from){return{id:uid(),name,price:3.56,pVE:PRECIOS.r[0][1],
  kilos:[],gastos:[],abonos:[],fuera:[],pac:[],tratas:[],pdata:from?JSON.parse(JSON.stringify(from.pdata||{})):{}}}
 /* Datos de parcela tomados de la app de parcelas (Alcalá la Real, Jaén).
    Solo se cargan en pedazos que todavía no tienen ficha: nunca pisan lo que hayas escrito tú. */
+const pkey=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/^(el|la|los|las)\s+/,'').trim();
 const PARCELAS_INI={
- 'Laguna':{ha:0.59,sigpac:'23/2 · Pol. 28 · Parc. 27',notas:'Alcalá la Real (Jaén). Perímetro 340 m'},
- 'Lagunillas':{ha:1.8,sigpac:'23/2 · Pol. 26 · Parc. 449',notas:'Alcalá la Real (Jaén). Perímetro 682 m'},
- 'Habanero':{ha:1.61,sigpac:'23/2 · Pol. 27 · Parc. 202',notas:'Alcalá la Real (Jaén). Perímetro 575 m'}};
-function norm(c){c.pac=c.pac||[];(c.workers||[]).forEach(w=>{w.days=(w.days||[]).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d))});if(c.autoP===undefined&&!/^h\d/.test(c.id)&&isPast(c))c.autoP=false;if(autoOn(c)){c.pVE=PRECIOS.r[0][1];c.pV=PRECIOS.r[1][1];c.pL=PRECIOS.r[2][1]}(c.kilos||[]).forEach(k=>{if(k.tipo==='Mezcla')k.tipo='Revuelta'});c.abonos=c.abonos||[];c.fuera=c.fuera||[];c.tratas=c.tratas||[];c.pdata=c.pdata||{};(c.parcels||[]).forEach(p=>{if(PARCELAS_INI[p]&&!c.pdata[p])c.pdata[p]={...PARCELAS_INI[p]}});if(!c.olivos){c.olivos={};const d={Laguna:65,Cabaña:95,Habanero:190,Lagunillas:170};c.parcels.forEach(p=>{if(d[p])c.olivos[p]=d[p]})}}
+ laguna:{ha:0.59,sigpac:'23/2 · Pol. 28 · Parc. 27',notas:'Alcalá la Real (Jaén). Perímetro 340 m'},
+ lagunillas:{ha:1.8,sigpac:'23/2 · Pol. 26 · Parc. 449',notas:'Alcalá la Real (Jaén). Perímetro 682 m'},
+ habanero:{ha:1.61,sigpac:'23/2 · Pol. 27 · Parc. 202',notas:'Alcalá la Real (Jaén). Perímetro 575 m'}};
+function norm(c){c.pac=c.pac||[];(c.workers||[]).forEach(w=>{w.days=(w.days||[]).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d))});if(c.autoP===undefined&&!/^h\d/.test(c.id)&&isPast(c))c.autoP=false;if(autoOn(c)){c.pVE=PRECIOS.r[0][1];c.pV=PRECIOS.r[1][1];c.pL=PRECIOS.r[2][1]}(c.kilos||[]).forEach(k=>{if(k.tipo==='Mezcla')k.tipo='Revuelta'});c.abonos=c.abonos||[];c.fuera=c.fuera||[];c.tratas=c.tratas||[];c.pdata=c.pdata||{};(c.parcels||[]).forEach(p=>{const i=PARCELAS_INI[pkey(p)];if(!i)return;const d=c.pdata[p]=c.pdata[p]||{};if(d._ini)return;Object.keys(i).forEach(f=>{if(!d[f])d[f]=i[f]});d._ini=1});if(!c.olivos){c.olivos={};const d={Laguna:65,Cabaña:95,Habanero:190,Lagunillas:170};c.parcels.forEach(p=>{if(d[p])c.olivos[p]=d[p]})}}
 function seed2526(){
  const k=[['2025-12-07','Cabaña',408,'A 30125',19],['2025-12-08','Cabaña',294,'A 20011',18],['2025-12-27','Cabaña',129,'R 30299',19],['2025-12-27','Laguna',460,'A 30306',17],['2025-12-08','Laguna',762,'A 20117',19],['2026-01-06','Laguna',153,'A 30423',18],['2026-02-20','Lagunillas',730,'R 70668',17],['2026-02-21','Lagunillas',813,'R 70691',19],['2026-02-23','Lagunillas',404,'R 70745',17]].map(r=>({id:uid(),date:r[0],parcel:r[1],kg:r[2],sample:r[3],rend:r[4]}));
  const J=['2025-12-07','2025-12-08','2025-12-27','2026-01-03'];
@@ -359,7 +361,8 @@ function vRes(){const c=cur(),r=calc(c);
  <div class="card"><h2>Copia de seguridad</h2><p class="mu" style="margin:0 0 10px">Tus datos se guardan en tu cuenta de Firebase. También puedes descargar un archivo de copia en tu dispositivo o cargar uno guardado anteriormente.</p>
  <input type="file" id="bk-f" accept=".json,application/json" style="display:none">
  <div class="row"><button class="btn" data-a="exp">📥 Guardar copia</button><button class="btn o" data-a="imp">📤 Cargar copia</button></div><div class="mu" id="msg" style="margin-top:6px"></div>
- <div style="margin-top:12px"><button class="btn o" data-a="logout">Cerrar sesión</button></div></div>`}
+ <div style="margin-top:12px"><button class="btn o" data-a="logout">Cerrar sesión</button></div>
+ <div class="row" style="margin-top:12px;justify-content:space-between"><span class="mu">Versión ${APP_V}</span><button class="btn o" data-a="hardreload" style="padding:6px 12px;font-size:13px">🔄 Recargar la app</button></div></div>`}
 
 let setOpen=false;
 const TIPOS=['Suelo','Vuelo','Revuelta'];let lastTipo='';
@@ -554,6 +557,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='hideios'){try{localStorage.setItem('ios_tip','1')}catch(e){}render();return}
  if(a==='cmpm'){cmpM=b.dataset.v;render();return}
  if(a==='campov'){campoV=b.dataset.v;render();return}
+ if(a==='hardreload'){(async()=>{try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}location.reload()})();return}
  if(a==='simset'){const q=calc(c),v=b.dataset.v;simP=v==='min'?Math.ceil(q.pmin*20)/20:v==='med'?(q.pmed>0?q.pmed:null):v==='ve'?PRECIOS.r[0][1]:PRECIOS.r[2][1];
   const sl=document.getElementById('sim-r');if(sl&&simP>0)sl.value=Math.min(5,Math.max(1,Math.round(simP*20)/20));paint();return}
  if(a==='addt'){ens(c);const pr=val('t-pr').trim();if(!pr){focus('t-pr');return}
