@@ -1,9 +1,9 @@
-/* Gestión del Campo · código de la app (v16). Se carga desde index.html */
+/* Gestión del Campo · código de la app (v17). Se carga desde index.html */
 if(typeof firebase==='undefined'){document.getElementById('app').innerHTML='<div class="boot">📡 No se ha podido cargar la app.<br>Conéctate a internet y recarga la página.</div>';throw new Error('Firebase no cargado')}
 const firebaseConfig={apiKey:"AIzaSyC_n6o44Z5Iw0-5hyQNcnwO5wpNVlVAE2k",authDomain:"campanadeaceitunas-992c6.firebaseapp.com",projectId:"campanadeaceitunas-992c6",storageBucket:"campanadeaceitunas-992c6.firebasestorage.app",messagingSenderId:"931559036187",appId:"1:931559036187:web:0d26fcee74e46971fc6fbe"};
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v16 · 22 dic 2026';
+const APP_V='v17 · 23 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -12,11 +12,11 @@ const sn=v=>{const x=typeof v==='number'?v:parseFloat(String(v==null?'':v).repla
 const sd=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v))?String(v):'';
 const ss=(v,m)=>String(v==null?'':v).replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,m||300);
 const pnm=v=>{const x=ss(v,60).trim();return BAD_KEY.test(x)?x+'_':x};
-const NUMK=new Set(['kg','rend','amount','price','jornal','sacos','precio','olivos','ingOver','pVE','pV','pL','ps','sup','ha','anyo']);
+const NUMK=new Set(['kg','rend','amount','price','jornal','sacos','precio','olivos','ingOver','pVE','pV','pL','ps','sup','ha','anyo','cant']);
 const arr=v=>Array.isArray(v)?v.slice(0,5000):[];
 function cleanRec(r){const o={};if(!r||typeof r!=='object'||Array.isArray(r))return {id:uid()};
  for(const k of Object.keys(r)){if(!/^[A-Za-z]\w{0,30}$/.test(k)||BAD_KEY.test(k))continue;const v=r[k];
-  o[k]=k==='id'?sid(v):k==='date'?sd(v):k==='parcel'?pnm(v):NUMK.has(k)?sn(v):typeof v==='string'?ss(v):typeof v==='boolean'?v:typeof v==='number'?(Number.isFinite(v)?v:0):''}
+  o[k]=k==='id'?sid(v):(k==='date'||k==='anot')?sd(v):k==='parcel'?pnm(v):NUMK.has(k)?sn(v):typeof v==='string'?ss(v):typeof v==='boolean'?v:typeof v==='number'?(Number.isFinite(v)?v:0):''}
  if(!o.id)o.id=uid();return o}
 const CAMP_KEYS=['id','name','price','jornal','pVE','pV','pL','ingOver','autoP','parcels','olivos','pdata','workers','kilos','gastos','abonos','fuera','pac','tratas','ord','upd'];
 function clean(c){if(!c||typeof c!=='object')return c;
@@ -83,7 +83,7 @@ function secCard(){const o=pinGet(),ok=pinOk(),f=(id,l)=>`<label>${l}<input id="
 const ROWCAP=100;let showAllRows={};
 const lim=(rows,k)=>showAllRows[k]?rows:rows.slice(0,ROWCAP);
 const more=(rows,k)=>rows.length>ROWCAP&&!showAllRows[k]?`<button class="btn o" style="width:100%;margin-top:10px" data-a="showall" data-v="${k}">Mostrar las ${rows.length-ROWCAP} anteriores</button>`:'';
-const NUMF=['kg','rend','amount','price','jornal','sacos','precio','olivos','ingOver','pVE','pV','pL','ps','sup','ha','anyo'];
+const NUMF=['kg','rend','amount','price','jornal','sacos','precio','olivos','ingOver','pVE','pV','pL','ps','sup','ha','anyo','cant'];
 const $=s=>document.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -467,41 +467,75 @@ const fmtD=d=>d?d.slice(8,10)+'/'+d.slice(5,7):'';
 const psLibre=t=>t.date&&t.ps>0?addDays(t.date,t.ps):'';
 function psWarn(c,parcel,date){let hit=null;(c.tratas||[]).forEach(t=>{const l=psLibre(t);if(l&&(!t.parcel||t.parcel===parcel)&&date>=t.date&&date<l&&(!hit||l>hit.l))hit={l,p:t.prod}});return hit}
 function psActive(c){const o={},hoy=today();(c.tratas||[]).forEach(t=>{const l=psLibre(t);if(l&&l>hoy&&t.date<=hoy){const k=t.parcel||'Todas las parcelas';if(!o[k]||l>o[k].l)o[k]={l,p:t.prod}}});return o}
-function trCSV(c){ens(c);const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',n=v=>v>0?String(v).replace('.',','):'',D=d=>d?d.split('-').reverse().join('/'):'';
- const h=['Fecha','Parcela','Ref. SIGPAC','Cultivo','Producto','Nº registro','Plaga o motivo','Dosis','Superficie tratada (ha)','Plazo de seguridad (días)','Libre para recoger desde','Aplicador','Coste (€)','Nota'];
- const rows=[...c.tratas].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).map(t=>[D(t.date),t.parcel||'Todas',t.parcel?((c.pdata[t.parcel]||{}).sigpac||''):'','Olivo',t.prod,t.reg,t.plaga,t.dosis,n(t.sup),n(t.ps),D(psLibre(t)),t.apl,n(t.amount),t.note]);
- return [h,...rows].map(r=>r.map(q).join(';')).join('\r\n')}
+const dBetween=(a,b)=>Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/864e5);
+const seasonNum=x=>{const m=/(\d{2})\/(\d{2})/.exec(x.name||'');return m?+m[1]:999};
+const trLate=t=>!!(t.anot&&t.date)&&dBetween(t.date,t.anot)>31;
+const dosisCant=(d,sup)=>{const m=/^\s*([\d.,]+)\s*(l|kg)\s*\/\s*ha\s*$/i.exec(d||'');if(!m||!(sup>0))return null;const v=parseFloat(m[1].replace(',','.'));return v>0?{cant:Math.round(v*sup*100)/100,u:m[2].toLowerCase()==='l'?'L':'kg'}:null};
+function effSup(c,t){return t.sup>0?t.sup:t.parcel?((c.pdata[t.parcel]||{}).ha||0):sum(c.parcels,p=>(c.pdata[p]||{}).ha||0)}
+/* Datos mínimos del registro (Anexo III del RD 1311/2012 y Reglamento UE 2023/564). El asesor solo si lo hay. */
+function trMissing(c,t){const m=[],e=v=>!(String(v==null?'':v).trim());
+ if(!t.date)m.push('fecha');if(e(t.prod))m.push('producto');if(e(t.reg))m.push('nº de registro');if(e(t.plaga))m.push('plaga');
+ if(!(t.cant>0))m.push('cantidad aplicada');if(!(effSup(c,t)>0))m.push('superficie');if(e(t.equipo))m.push('equipo');if(e(t.apl))m.push('aplicador');if(e(t.carne))m.push('nº de carné');return m}
+const CSV_H=['Campaña','Fecha de aplicación','Fecha de anotación','Parcela','Ref. SIGPAC','Cultivo','Variedad','Superficie tratada (ha)','Plaga o motivo','Producto (nombre comercial)','Nº de registro del producto','Dosis','Cantidad aplicada','Unidad','Plazo de seguridad (días)','Libre para recoger desde','Equipo de aplicación (nº ROMA)','Aplicador','Nº de carné del aplicador','Asesor (nº ROPO)','Coste (€)','Nota'];
+function trRowsCSV(c){ens(c);const r2=x=>String(Math.round(x*100)/100).replace('.',',');const out=[];
+ [...c.tratas].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).forEach(t=>{let tg;
+  if(t.parcel)tg=[{p:t.parcel,ha:t.sup>0?t.sup:((c.pdata[t.parcel]||{}).ha||0),sh:1}];
+  else{const has=c.parcels.filter(p=>((c.pdata[p]||{}).ha||0)>0),tot=sum(has,p=>c.pdata[p].ha);tg=has.length?has.map(p=>({p,ha:c.pdata[p].ha,sh:c.pdata[p].ha/tot})):[{p:'',ha:t.sup||0,sh:1}]}
+  tg.forEach(x=>{const d=c.pdata[x.p]||{};out.push([c.name,t.date,t.anot||'',x.p||'Todas',d.sigpac||'','Olivo',d.variedad||'',x.ha>0?r2(x.ha):'',t.plaga,t.prod,t.reg,t.dosis,t.cant>0?r2(t.cant*x.sh):'',t.cant>0?(t.cantu||'L'):'',t.ps>0?t.ps:'',psLibre(t),t.equipo,t.apl,t.carne,t.asesor,t.amount>0?r2(t.amount*x.sh):'',t.note])})});return out}
+function csvText(rows){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';return [CSV_H,...rows].map(r=>r.map(q).join(';')).join('\r\n')}
+const trCSV=c=>csvText(trRowsCSV(c));
+const trCSVall=()=>csvText([...S.camps].sort((a,b)=>seasonNum(a)-seasonNum(b)).flatMap(trRowsCSV));
 function dlFile(name,text,type){const blob=new Blob(['\ufeff'+text],{type:type+';charset=utf-8'});
  try{const f=new File([blob],name,{type});if(isIOS&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}}catch(e){}
  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function vCampo(){ens(cur());
  return `<div class="seg">${[['abo','Abono'],['tra','Tratamientos'],['par','Parcelas']].map(([k,l])=>`<button type="button" data-a="campov" data-v="${k}" class="${k===campoV?'on':''}">${l}</button>`).join('')}</div>`+({abo:vAbo,tra:vTra,par:vPar}[campoV]||vAbo)()}
-function trRow(c,t){const l=psLibre(t),act=l&&l>today()&&t.date<=today(),id=`data-t="t" data-id="${t.id}"`;
+function trRow(c,t){const l=psLibre(t),act=l&&l>today()&&t.date<=today(),id=`data-t="t" data-id="${t.id}"`,miss=trMissing(c,t),late=trLate(t);
  const inp=(f,ty)=>`<input type="${ty}" ${ty==='number'?'step="any" inputmode="decimal"':''} ${id} data-f="${f}" value="${esc(t[f]||'')}">`;
  const pl=PLAGAS.includes(t.plaga)||!t.plaga?PLAGAS:[...PLAGAS,t.plaga];
- return `<details class="tr"><summary><span class="t1">${fmtD(t.date)} · ${esc(t.parcel||'Todas')} · ${esc(t.prod)}</span><br><span class="t2">${esc(t.plaga||'')}${t.dosis?' · '+esc(t.dosis):''}</span>${l?` <span class="ps${act?' w':''}">${act?'⚠️ hasta '+fmtD(l):'PS '+t.ps+' d'}</span>`:''}</summary>
- <div style="margin-top:10px"><div class="g"><label>Fecha${inp('date','date')}</label><label>Pedazo<select ${id} data-f="parcel">${parcelOpts(c,t.parcel,'Todas')}</select></label></div>
+ return `<details class="tr"><summary><span class="t1">${fmtD(t.date)} · ${esc(t.parcel||'Todas')} · ${esc(t.prod)}</span><br><span class="t2">${esc(t.plaga||'')}${t.dosis?' · '+esc(t.dosis):''}</span>${l?` <span class="ps${act?' w':''}">${act?'⚠️ hasta '+fmtD(l):'PS '+t.ps+' d'}</span>`:''} <span class="ps${miss.length?' w':''}">${miss.length?'⚠️ Faltan '+miss.length:'✅ Completo'}</span>${late?' <span class="ps w">Anotado tarde</span>':''}</summary>
+ <div style="margin-top:10px">${miss.length?`<p class="mu" style="margin:0 0 8px">Para el registro oficial faltan: ${miss.join(', ')}.</p>`:''}${late?'<p class="mu" style="margin:0 0 8px">Se anotó más de un mes después del tratamiento.</p>':''}
+ <div class="g"><label>Fecha${inp('date','date')}</label><label>Pedazo<select ${id} data-f="parcel">${parcelOpts(c,t.parcel,'Todas')}</select></label></div>
  <label>Producto${inp('prod','text')}</label>
- <div class="g" style="margin-top:8px"><label>Plaga o motivo<select ${id} data-f="plaga">${opts(pl,t.plaga||'')}</select></label><label>Dosis${inp('dosis','text')}</label>
- <label>Nº de registro${inp('reg','text')}</label><label>Plazo de seguridad (días)${inp('ps','number')}</label>
- <label>Superficie (ha)${inp('sup','number')}</label><label>Coste (€)${inp('amount','number')}</label></div>
- <label>Aplicador${inp('apl','text')}</label><label style="display:block;margin-top:8px">Nota${inp('note','text')}</label>
+ <div class="g" style="margin-top:8px"><label>Nº de registro del producto${inp('reg','text')}</label><label>Plaga o motivo<select ${id} data-f="plaga">${opts(pl,t.plaga||'')}</select></label>
+ <label>Dosis${inp('dosis','text')}</label><label>Cantidad total${inp('cant','number')}</label>
+ <label>Unidad<select ${id} data-f="cantu">${opts(['L','kg'],t.cantu||'L')}</select></label><label>Superficie (ha)${inp('sup','number')}</label>
+ <label>Plazo de seguridad (días)${inp('ps','number')}</label><label>Coste (€)${inp('amount','number')}</label></div>
+ <label style="display:block;margin-top:8px">Equipo de aplicación (nº ROMA)${inp('equipo','text')}</label>
+ <div class="g" style="margin-top:8px"><label>Aplicador${inp('apl','text')}</label><label>Nº de carné${inp('carne','text')}</label></div>
+ <label style="display:block;margin-top:8px">Asesor (nombre y nº ROPO, si lo hay)${inp('asesor','text')}</label><label style="display:block;margin-top:8px">Nota${inp('note','text')}</label>
  <button class="btn d" style="margin-top:10px" data-a="delt" data-id="${t.id}">Borrar tratamiento</button></div></details>`}
+function fitCard(c){const d=dBetween(today(),'2027-01-01'),vig=d<=0,n=c.tratas.length,ok=c.tratas.filter(t=>!trMissing(c,t).length).length,late=c.tratas.filter(trLate).length;
+ const sub=vig?'Obligatorio desde el 1 de enero de 2027':`Obligatorio desde el 1 de enero de 2027 · faltan ${d} ${d===1?'día':'días'}`,pg='style="margin:10px 0 0;font-size:14px"';
+ const A=(u,t)=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`;
+ return `<details class="card dd" data-od="fit"${openD.fit===undefined?' open':od('fit')}><summary>📋 Registro fitosanitario 2027<small>${esc(sub)}</small></summary><div style="margin-top:12px">
+ <div class="kv"><span>Tu registro</span><b class="${n&&ok<n?'':'good'}">${n?`${ok} de ${n} con todos los datos`:'Aún sin tratamientos'}</b></div>${late?`<div class="kv"><span>Anotados con más de un mes de retraso</span><b class="neg">${late}</b></div>`:''}
+ <p ${pg}><b>Qué cambia.</b> Desde el 1 de enero de 2027 el registro de tratamientos fitosanitarios debe llevarse en formato electrónico legible por máquina. El papel solo valía hasta el 31 de diciembre de 2026. Afecta a cualquier explotación, de cualquier tamaño, y solo a los tratamientos: el resto del cuaderno de explotación sigue siendo voluntario.</p>
+ <p ${pg}><b>Plazos.</b> Cada tratamiento se anota como máximo un mes después de hacerlo, y los registros se guardan al menos 3 años.</p>
+ <p ${pg}><b>En Andalucía.</b> Una nota de la Junta del 22 de diciembre de 2026 considera válido llevar el registro en un formato legible por máquina, como una hoja de cálculo digital, o bien en el cuaderno digital del Ministerio o en uno comercial. Esta app guarda tus tratamientos y los descarga en un CSV, que se abre como hoja de cálculo. No los envía a ningún sistema oficial.</p>
+ <p ${pg}><b>Qué hay que anotar.</b> Fecha, pedazo y cultivo, superficie tratada en hectáreas, plaga, producto (nombre comercial y nº de registro), cantidad aplicada, equipo de aplicación (nº ROMA), aplicador con su carné y, si lo hay, el asesor. En cada tratamiento verás ⚠️ si falta alguno.</p>
+ <p class="mu" ${pg}>Es una ayuda para organizarte, no asesoramiento legal. Confirma con tu técnico o tu cooperativa si tu caso tiene alguna particularidad.</p>
+ <p ${pg}>${A('https://www.juntadeandalucia.es/organismos/agriculturapescaaguaydesarrollorural/areas/agricultura/cuaderno-explotacion.html','Junta de Andalucía')} · ${A('https://www.juntadeandalucia.es/sites/default/files/inline-files/2026/12/Nota%20informativa%20cuaderno%20fitosanitario%28F%29.pdf','Nota informativa (PDF)')} · ${A('https://www.mapa.gob.es/es/agricultura/temas/sanidad-vegetal/productos-fitosanitarios/uso-sostenible-de-productos-fitosanitarios','Ministerio (modelo Excel)')}</p></div></details>`}
 function vTra(){const c=ens(cur()),rows=[...c.tratas].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0),act=psActive(c),ak=Object.keys(act);
- const prods=[...new Set(c.tratas.map(t=>t.prod).filter(Boolean))],ap=[...c.tratas].reverse().find(t=>t.apl);
+ const prods=[...new Set(c.tratas.map(t=>t.prod).filter(Boolean))],ult=k=>{const x=[...c.tratas].reverse().find(t=>t[k]);return x?x[k]:''},hay=ult('equipo')||ult('apl');
+ const otras=S.camps.some(x=>x.id!==c.id&&(x.tratas||[]).length);
  return `${ak.length?`<div class="warn"><b>⚠️ Plazo de seguridad activo</b>${ak.map(k=>`<div>${esc(k)}: no recoger hasta el ${fmtD(act[k].l)} <span class="mu">(${esc(act[k].p)})</span></div>`).join('')}</div>`:''}
+ ${fitCard(c)}
  <div class="stats"><div class="st"><span>Tratamientos</span><b data-calc="tn"></b></div><div class="st"><span>Coste</span><b data-calc="ttr"></b></div></div>
- <div class="card"><h2>Apuntar tratamiento</h2><p class="mu" style="margin:-4px 0 10px">Registro propio para tener los datos a mano y exportarlos. No se envía al cuaderno oficial. Si apuntas aquí el coste, no lo repitas en Gastos.</p>
+ <div class="card"><h2>Apuntar tratamiento</h2><p class="mu" style="margin:-4px 0 10px">Apunta los datos del registro. Se guardan en tu cuenta y puedes descargarlos en CSV. Si apuntas aquí el coste, no lo repitas en Gastos.</p>
  <div class="g"><label>Fecha<input type="date" id="t-d" value="${lastDate||today()}"></label><label>Pedazo<select id="t-p">${parcelOpts(c,lastParcel,'Todas')}</select></label></div>
- <label>Producto<input id="t-pr" list="t-prods" autocomplete="off" data-enter="addt"></label><datalist id="t-prods">${prods.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
- <div class="g" style="margin-top:8px"><label>Plaga o motivo<select id="t-pl">${opts(PLAGAS,'')}</select></label><label>Dosis<input id="t-do" placeholder="Ej.: 2 L/ha" data-enter="addt"></label></div>
- <details class="tm"><summary>Más datos: registro, plazo de seguridad, aplicador…</summary><div>
- <div class="g"><label>Nº de registro<input id="t-reg" data-enter="addt"></label><label>Plazo de seguridad (días)<input id="t-ps" type="number" inputmode="numeric" data-enter="addt"></label>
- <label>Superficie (ha)<input id="t-sup" type="number" step="any" inputmode="decimal" placeholder="Auto" data-enter="addt"></label><label>Coste (€)<input id="t-am" type="number" step="any" inputmode="decimal" data-enter="addt"></label></div>
- <label>Aplicador<input id="t-ap" value="${esc(ap?ap.apl:'')}" data-enter="addt"></label><label style="display:block;margin-top:8px">Nota<input id="t-n" data-enter="addt"></label></div></details>
+ <label>Producto (nombre comercial)<input id="t-pr" list="t-prods" autocomplete="off" data-enter="addt"></label><datalist id="t-prods">${prods.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+ <div class="g" style="margin-top:8px"><label>Nº de registro del producto<input id="t-reg" data-enter="addt"></label><label>Plaga o motivo<select id="t-pl">${opts(PLAGAS,'')}</select></label>
+ <label>Dosis<input id="t-do" placeholder="Ej.: 2 L/ha" data-enter="addt"></label><label>Cantidad total<div class="row" style="gap:6px"><input id="t-ct" type="number" step="any" inputmode="decimal" placeholder="Auto" style="margin:0" data-enter="addt"><select id="t-cu" style="width:84px;margin:0"><option>L</option><option>kg</option></select></div></label></div>
+ <details class="tm"${hay?'':' open'}><summary>Más datos: equipo, aplicador, plazo de seguridad…</summary><div>
+ <label>Equipo de aplicación (nº ROMA)<input id="t-eq" value="${esc(ult('equipo'))}" data-enter="addt"></label>
+ <div class="g" style="margin-top:8px"><label>Aplicador<input id="t-ap" value="${esc(ult('apl'))}" data-enter="addt"></label><label>Nº de carné<input id="t-cn" value="${esc(ult('carne'))}" data-enter="addt"></label></div>
+ <label style="display:block;margin-top:8px">Asesor (nombre y nº ROPO, si lo hay)<input id="t-as" value="${esc(ult('asesor'))}" data-enter="addt"></label>
+ <div class="g" style="margin-top:8px"><label>Plazo de seguridad (días)<input id="t-ps" type="number" inputmode="numeric" data-enter="addt"></label><label>Superficie (ha)<input id="t-sup" type="number" step="any" inputmode="decimal" placeholder="Auto" data-enter="addt"></label>
+ <label>Coste (€)<input id="t-am" type="number" step="any" inputmode="decimal" data-enter="addt"></label><label>Nota<input id="t-n" data-enter="addt"></label></div></div></details>
  <button class="btn" style="width:100%" data-a="addt">Apuntar tratamiento</button></div>
  <div class="card"><h2>Registro <span class="mu">· ${rows.length} tratamientos</span></h2>
- ${rows.length?rows.map(t=>trRow(c,t)).join('')+'<button class="btn o" style="width:100%;margin-top:10px" data-a="expt">📄 Descargar cuaderno (CSV)</button>':'<div class="empty">Todavía no hay tratamientos.</div>'}</div>`}
+ ${rows.length?rows.map(t=>trRow(c,t)).join('')+'<button class="btn o" style="width:100%;margin-top:10px" data-a="expt">📄 Descargar esta campaña (CSV)</button>'+(otras||rows.length?'<button class="btn o" style="width:100%;margin-top:8px" data-a="expa">📄 Descargar todas las campañas (CSV)</button>':''):'<div class="empty">Todavía no hay tratamientos.</div>'}</div>`}
 function vPar(){const c=ens(cur());
  const inp=(p,f,ty,ph)=>`<input type="${ty}" ${ty==='number'?'step="any" inputmode="decimal"':''} data-t="pd" data-p="${esc(p)}" data-f="${f}" value="${esc((c.pdata[p]||{})[f]||'')}"${ph?` placeholder="${ph}"`:''}>`;
  const kv=(l,k,p)=>`<div class="kv"><span>${l}</span><b data-calc="${k}:${esc(p)}"></b></div>`;
@@ -625,10 +659,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='addt'){ens(c);const pr=val('t-pr').trim();if(!pr){focus('t-pr');return}
   lastDate=val('t-d')||today();lastParcel=val('t-p');
   let sup=num(val('t-sup'));if(!(sup>0))sup=lastParcel?((c.pdata[lastParcel]||{}).ha||0):sum(c.parcels,p=>(c.pdata[p]||{}).ha||0);
-  c.tratas.push({id:uid(),date:lastDate,parcel:lastParcel,prod:pr,plaga:val('t-pl'),dosis:val('t-do').trim(),reg:val('t-reg').trim(),ps:num(val('t-ps')),sup,apl:val('t-ap').trim(),amount:num(val('t-am')),note:val('t-n').trim()});
+  const dosis=val('t-do').trim();let cant=num(val('t-ct')),cantu=val('t-cu')||'L';
+  if(!(cant>0)){const dc=dosisCant(dosis,sup);if(dc){cant=dc.cant;cantu=dc.u}}
+  c.tratas.push({id:uid(),date:lastDate,anot:today(),parcel:lastParcel,prod:pr,reg:val('t-reg').trim(),plaga:val('t-pl'),dosis,cant:cant>0?cant:0,cantu,ps:num(val('t-ps')),sup,equipo:val('t-eq').trim(),apl:val('t-ap').trim(),carne:val('t-cn').trim(),asesor:val('t-as').trim(),amount:num(val('t-am')),note:val('t-n').trim()});
   save();render();focus('t-pr');return}
  if(a==='delt'){ens(c);c.tratas=c.tratas.filter(x=>x.id!==id);save();render();return}
- if(a==='expt'){dlFile('tratamientos_'+(c.name||'campana').replace(/[^\wáéíóúñ]+/gi,'_')+'.csv',trCSV(c),'text/csv');return}
+ if(a==='expt'){dlFile('registro_fitosanitarios_'+(c.name||'campana').replace(/[^\wáéíóúñ]+/gi,'_')+'.csv',trCSV(c),'text/csv');return}
+ if(a==='expa'){dlFile('registro_fitosanitarios_todas_las_campanas.csv',trCSVall(),'text/csv');return}
  if(a==='login'){const m=$('#lg-m'),em=val('lg-e').trim();
   if(Date.now()<lgUntil){m.textContent='Demasiados intentos. Espera '+Math.ceil((lgUntil-Date.now())/1000)+' s.';return}
   if(!em||!val('lg-p')){m.textContent='Escribe tu correo y tu contraseña.';return}
