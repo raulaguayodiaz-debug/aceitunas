@@ -1,0 +1,325 @@
+{
+  "generado": "2026-12-25",
+  "anios": [
+    2016,
+    2025
+  ],
+  "fuentes": {
+    "sigpac": "SIGPAC · FEGA / MAPA",
+    "suelo": "SoilGrids 2.0 · ISRIC (CC BY 4.0), 250 m",
+    "lluvia": "CHELSA v2.1 · 1981-2010, 1 km (CC0)",
+    "clima": "ERA5-Land · Copernicus C3S, vía Open-Meteo (CC BY 4.0), celda ~9 km",
+    "cuenca": "MITECO"
+  },
+  "parcelas": {
+    "Laguna": {
+      "sigpac": {
+        "sup": 0.59,
+        "pend": 4,
+        "reg": 0,
+        "uso": "FY",
+        "usos": {
+          "OV": 0.02,
+          "FY": 0.57
+        },
+        "recintos": [
+          {
+            "rec": 1,
+            "sup": 0.02,
+            "pend": 1,
+            "reg": 0,
+            "uso": "OV"
+          },
+          {
+            "rec": 2,
+            "sup": 0.57,
+            "pend": 4.1,
+            "reg": 0,
+            "uso": "FY"
+          }
+        ]
+      },
+      "suelo": {
+        "clay": 34.5,
+        "sand": 24,
+        "silt": 41.5,
+        "ph": 7.8,
+        "mo": 2.93,
+        "cfvo": 13.3,
+        "bdod": 1.48,
+        "textura": "Franco-arcilloso",
+        "prof": "0-30 cm"
+      },
+      "lluvia": {
+        "chelsa_mm": 598
+      },
+      "clima": {
+        "anios": [
+          2016,
+          2025
+        ],
+        "tmedia": 16.5,
+        "mes_frio": "enero",
+        "tmin_mes_frio": 2.4,
+        "mes_calido": "agosto",
+        "tmax_mes_calido": 34.2,
+        "tmin_abs": -3.8,
+        "dias_helada": 16.5,
+        "dias_helada_fuerte": 0,
+        "helada_feb": 2.6,
+        "helada_mar": 1.2,
+        "helada_abr": 0,
+        "dias_calor35": 28.5,
+        "lluvia_era5": 0,
+        "lluvia_min": 0,
+        "lluvia_max": 0
+      },
+      "cuenca": {
+        "nombre": "GUADALQUIVIR",
+        "fuente": "MITECO (demarcación hidrográfica)"
+      },
+      "altitud": 685
+    },
+    "Cabaña": {
+      "sigpac": {
+        "sup": 0.87,
+        "pend": 27,
+        "reg": 0,
+        "uso": "OV",
+        "usos": {
+          "OV": 0.85,
+          "CA": 0.01
+        },
+        "recintos": [
+          {
+            "rec": 1,
+            "sup": 0.08,
+            "pend": 25.8,
+            "reg": 0,
+            "uso": "OV"
+          },
+          {
+            "rec": 2,
+            "sup": 0.01,
+            "pend": 24.4,
+            "reg": 0,
+            "uso": "CA"
+          },
+          {
+            "rec": 3,
+            "sup": 0.78,
+            "pend": 27.2,
+            "reg": 0,
+            "uso": "OV"
+          }
+        ]
+      },
+      "suelo": {
+        "clay": 33.7,
+        "sand": 24.1,
+        "silt": 42.3,
+        "ph": 7.7,
+        "mo": 3.4,
+        "cfvo": 16.3,
+        "bdod": 1.41,
+        "textura": "Franco-arcilloso",
+        "prof": "0-30 cm"
+      },
+      "lluvia": {
+        "chelsa_mm": 706
+      },
+      "clima": {
+        "anios": [
+          2016,
+          2025
+        ],
+        "tmedia": 15.2,
+        "mes_frio": "enero",
+        "tmin_mes_frio": 1.2,
+        "mes_calido": "agosto",
+        "tmax_mes_calido": 32.9,
+        "tmin_abs": -5,
+        "dias_helada": 29.1,
+        "dias_helada_fuerte": 0.1,
+        "helada_feb": 5.2,
+        "helada_mar": 2.3,
+        "helada_abr": 0.2,
+        "dias_calor35": 17.6,
+        "lluvia_era5": 0,
+        "lluvia_min": 0,
+        "lluvia_max": 0
+      },
+      "cuenca": {
+        "nombre": "GUADALQUIVIR",
+        "fuente": "MITECO (demarcación hidrográfica)"
+      },
+      "altitud": 880
+    },
+    "Habanero": {
+      "sigpac": {
+        "sup": 1.64,
+        "pend": 36.4,
+        "reg": 0,
+        "uso": "OV",
+        "usos": {
+          "OV": 1.59,
+          "FL": 0.05,
+          "CA": 0.01
+        },
+        "recintos": [
+          {
+            "rec": 1,
+            "sup": 1.59,
+            "pend": 36.5,
+            "reg": 0,
+            "uso": "OV"
+          },
+          {
+            "rec": 4,
+            "sup": 0.05,
+            "pend": 35,
+            "reg": 0,
+            "uso": "FL"
+          },
+          {
+            "rec": 5,
+            "sup": 0.01,
+            "pend": 30.1,
+            "reg": 0,
+            "uso": "CA"
+          }
+        ]
+      },
+      "suelo": {
+        "clay": 34.6,
+        "sand": 22.2,
+        "silt": 43.2,
+        "ph": 7.5,
+        "mo": 3.61,
+        "cfvo": 20,
+        "bdod": 1.39,
+        "textura": "Franco-arcilloso",
+        "prof": "0-30 cm"
+      },
+      "lluvia": {
+        "chelsa_mm": 689
+      },
+      "clima": {
+        "anios": [
+          2016,
+          2025
+        ],
+        "tmedia": 15.3,
+        "mes_frio": "enero",
+        "tmin_mes_frio": 1.2,
+        "mes_calido": "agosto",
+        "tmax_mes_calido": 33,
+        "tmin_abs": -5,
+        "dias_helada": 28.6,
+        "dias_helada_fuerte": 0.1,
+        "helada_feb": 5.1,
+        "helada_mar": 2.2,
+        "helada_abr": 0.2,
+        "dias_calor35": 17.7,
+        "lluvia_era5": 0,
+        "lluvia_min": 0,
+        "lluvia_max": 0
+      },
+      "cuenca": {
+        "nombre": "GUADALQUIVIR",
+        "fuente": "MITECO (demarcación hidrográfica)"
+      },
+      "altitud": 873
+    },
+    "Lagunillas": {
+      "sigpac": {
+        "sup": 1.79,
+        "pend": 34.7,
+        "reg": 0,
+        "uso": "OV",
+        "usos": {
+          "IM": 0.07,
+          "OV": 1.61,
+          "PS": 0.11
+        },
+        "recintos": [
+          {
+            "rec": 1,
+            "sup": 0.07,
+            "pend": 31,
+            "reg": 0,
+            "uso": "IM"
+          },
+          {
+            "rec": 2,
+            "sup": 0.03,
+            "pend": 38.4,
+            "reg": 0,
+            "uso": "OV"
+          },
+          {
+            "rec": 7,
+            "sup": 0.11,
+            "pend": 54.1,
+            "reg": 0,
+            "uso": "PS"
+          },
+          {
+            "rec": 8,
+            "sup": 0.03,
+            "pend": 39.6,
+            "reg": 0,
+            "uso": "OV"
+          },
+          {
+            "rec": 9,
+            "sup": 1.55,
+            "pend": 33.4,
+            "reg": 0,
+            "uso": "OV"
+          }
+        ]
+      },
+      "suelo": {
+        "clay": 32.8,
+        "sand": 25.3,
+        "silt": 41.9,
+        "ph": 7.8,
+        "mo": 3.14,
+        "cfvo": 16.5,
+        "bdod": 1.45,
+        "textura": "Franco-arcilloso",
+        "prof": "0-30 cm"
+      },
+      "lluvia": {
+        "chelsa_mm": 689
+      },
+      "clima": {
+        "anios": [
+          2016,
+          2025
+        ],
+        "tmedia": 16.2,
+        "mes_frio": "enero",
+        "tmin_mes_frio": 2.1,
+        "mes_calido": "agosto",
+        "tmax_mes_calido": 33.9,
+        "tmin_abs": -4.1,
+        "dias_helada": 19.3,
+        "dias_helada_fuerte": 0,
+        "helada_feb": 3.3,
+        "helada_mar": 1.4,
+        "helada_abr": 0,
+        "dias_calor35": 25.8,
+        "lluvia_era5": 0,
+        "lluvia_min": 0,
+        "lluvia_max": 0
+      },
+      "cuenca": {
+        "nombre": "GUADALQUIVIR",
+        "fuente": "MITECO (demarcación hidrográfica)"
+      },
+      "altitud": 729
+    }
+  }
+}
