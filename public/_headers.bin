@@ -19,5 +19,8 @@
 /precios.json
   Cache-Control: no-cache
 
+/parcelas_geo.json
+  Cache-Control: no-cache
+
 /*.png
   Cache-Control: public, max-age=604800
