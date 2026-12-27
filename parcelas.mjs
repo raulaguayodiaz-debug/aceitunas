@@ -229,9 +229,9 @@ export async function main() {
   const r = await procesar(parcelas, previo);
   const hayDatos = Object.values(r.parcelas).some(p => p.sigpac || p.suelo || p.lluvia || p.clima || p.cuenca);
   if (!hayDatos) throw new Error('Ninguna fuente ha respondido. No toco el archivo anterior.');
+  const sinFecha = o => JSON.stringify({ ...o, generado: '' });
+  if (previo.generado && sinFecha(previo) === sinFecha(r)) { console.log('Sin cambios.'); return false; }
   const nuevo = JSON.stringify(r, null, 2) + '\n';
-  const antes = previo.generado ? JSON.stringify({ ...previo, generado: r.generado }, null, 2) + '\n' : '';
-  if (antes === nuevo.replace(/"generado": "[^"]*"/, `"generado": "${r.generado}"`) && previo.generado === r.generado) { console.log('Sin cambios.'); return false; }
   mkdirSync(dirname(OUT), { recursive: true }); writeFileSync(OUT, nuevo);
   const errs = Object.entries(r.parcelas).flatMap(([n, p]) => Object.entries(p.errores || {}).map(([k, m]) => `${n}/${k}: ${m}`));
   console.log('Guardado', OUT, errs.length ? '\nAvisos:\n - ' + errs.join('\n - ') : '(todo correcto)');
