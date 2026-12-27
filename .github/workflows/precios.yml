@@ -1,10 +1,17 @@
 name: Actualizar precio del aceite
+
 on:
   schedule:
-    - cron: '30 6 * * *'
-  workflow_dispatch:
+    - cron: '30 6 * * *'   # cada día, sobre las 7:30 (hora de España)
+  workflow_dispatch:        # botón "Run workflow" para probarlo a mano
+
 permissions:
   contents: write
+
+concurrency:
+  group: datos-repositorio   # un solo flujo a la vez, para que no se pisen al guardar
+  cancel-in-progress: false
+
 jobs:
   precios:
     runs-on: ubuntu-latest
@@ -13,12 +20,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node precios.mjs
-      - run: |
+      - name: Leer el precio
+        run: node precios.mjs
+      - name: Guardar si ha cambiado
+        run: |
           if [ -n "$(git status --porcelain public/precios.json)" ]; then
             git config user.name "precios-bot"
             git config user.email "actions@users.noreply.github.com"
             git add public/precios.json
             git commit -m "Precio del aceite: $(date -u +%F)"
+            git pull --rebase -q
             git push
           fi
