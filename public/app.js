@@ -1,9 +1,9 @@
-/* Gestión del Campo · código de la app (v18). Se carga desde index.html */
+/* Gestión del Campo · código de la app (v19). Se carga desde index.html */
 if(typeof firebase==='undefined'){document.getElementById('app').innerHTML='<div class="boot">📡 No se ha podido cargar la app.<br>Conéctate a internet y recarga la página.</div>';throw new Error('Firebase no cargado')}
 const firebaseConfig={apiKey:"AIzaSyC_n6o44Z5Iw0-5hyQNcnwO5wpNVlVAE2k",authDomain:"campanadeaceitunas-992c6.firebaseapp.com",projectId:"campanadeaceitunas-992c6",storageBucket:"campanadeaceitunas-992c6.firebasestorage.app",messagingSenderId:"931559036187",appId:"1:931559036187:web:0d26fcee74e46971fc6fbe"};
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v18 · 24 dic 2026';
+const APP_V='v19 · 25 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -208,41 +208,10 @@ let S,tab='res',armed=null,adding=false,lastDate='',lastParcel='';
 function newCamp(name,from){return{id:uid(),name,price:3.56,pVE:PRECIOS.r[0][1],pV:PRECIOS.r[1][1],pL:PRECIOS.r[2][1],jornal:0,
  parcels:from?[...from.parcels]:['Laguna','Cabaña','Habanero','Lagunillas'],
  olivos:from?{...from.olivos}:{Laguna:65,Cabaña:95,Habanero:190,Lagunillas:170},
- workers:(from?from.workers.map(w=>w.name):['Raul','Noelia','Antonio G','Keba']).map(n=>({id:uid(),name:n,days:[]})),
+ workers:(from?from.workers.map(w=>w.name):[]).map(n=>({id:uid(),name:n,days:[]})),
  kilos:[],gastos:[],abonos:[],fuera:[],pac:[],tratas:[],pdata:from?JSON.parse(JSON.stringify(from.pdata||{})):{}}}
-/* Datos de parcela tomados de la app de parcelas (Alcalá la Real, Jaén).
-   Solo se cargan en pedazos que todavía no tienen ficha: nunca pisan lo que hayas escrito tú. */
-const pkey=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/^(el|la|los|las)\s+/,'').trim();
-const PARCELAS_INI={
- laguna:{ha:0.59,sigpac:'23/2 · Pol. 28 · Parc. 27',notas:'Alcalá la Real (Jaén). Perímetro 340 m'},
- lagunillas:{ha:1.8,sigpac:'23/2 · Pol. 26 · Parc. 449',notas:'Alcalá la Real (Jaén). Perímetro 682 m'},
- habanero:{ha:1.61,sigpac:'23/2 · Pol. 27 · Parc. 202',notas:'Alcalá la Real (Jaén). Perímetro 575 m'},
- cabana:{ha:0.81,sigpac:'23/2 · Pol. 27 · Parc. 315',notas:'Alcalá la Real (Jaén). Perímetro 419 m'}};
-function norm(c){clean(c);c.pac=c.pac||[];(c.workers||[]).forEach(w=>{w.days=(w.days||[]).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d));w.dp=w.dp||{};w.pagos=w.pagos||[]});if(c.autoP===undefined&&!/^h\d/.test(c.id)&&isPast(c))c.autoP=false;if(autoOn(c)){c.pVE=PRECIOS.r[0][1];c.pV=PRECIOS.r[1][1];c.pL=PRECIOS.r[2][1]}(c.kilos||[]).forEach(k=>{if(k.tipo==='Mezcla')k.tipo='Revuelta'});c.abonos=c.abonos||[];c.fuera=c.fuera||[];c.tratas=c.tratas||[];c.pdata=c.pdata||{};(c.parcels||[]).forEach(p=>{const i=PARCELAS_INI[pkey(p)];if(!i)return;const d=c.pdata[p]=c.pdata[p]||{};if(d._ini)return;Object.keys(i).forEach(f=>{if(!d[f])d[f]=i[f]});d._ini=1});if(!c.olivos){c.olivos={};const d={Laguna:65,Cabaña:95,Habanero:190,Lagunillas:170};c.parcels.forEach(p=>{if(d[p])c.olivos[p]=d[p]})}}
-function seed2526(){
- const k=[['2025-12-07','Cabaña',408,'A 30125',19],['2025-12-08','Cabaña',294,'A 20011',18],['2025-12-27','Cabaña',129,'R 30299',19],['2025-12-27','Laguna',460,'A 30306',17],['2025-12-08','Laguna',762,'A 20117',19],['2026-01-06','Laguna',153,'A 30423',18],['2026-02-20','Lagunillas',730,'R 70668',17],['2026-02-21','Lagunillas',813,'R 70691',19],['2026-02-23','Lagunillas',404,'R 70745',17]].map(r=>({id:uid(),date:r[0],parcel:r[1],kg:r[2],sample:r[3],rend:r[4]}));
- const J=['2025-12-07','2025-12-08','2025-12-27','2026-01-03'];
- const w=[['Papa',J],['Raul',J],['Noelia',J],['Antonio G',[]],['Keba',[]],['Django',[]],['Antonio',[]]].map(x=>({id:uid(),name:x[0],days:[...x[1]]}));
- const ab=[['Laguna',175,0.6,105],['Cabaña',275,0.6,165],['Habanero',400,0.7,280],['Lagunillas',650,0.6,390]].map(r=>({id:uid(),date:'',parcel:r[0],sacos:r[1],precio:r[2],amount:r[3]}));
- const gs=[['Gomas',30,''],['Tala',177,''],['Arreglo cuba',320,''],['Líquido cuba',240,''],['Riesgos laborales',75.02,''],['Líquido curar hierba',59,''],['Aproliva',35,'Aproliva leña']];
- const g=gs.map(r=>({id:uid(),date:'',cat:r[0],parcel:'',note:r[2],amount:r[1]}))
-  .concat([30,30,30,30,30,20,20].map(a=>({id:uid(),date:'',cat:'Gasolina coche',parcel:'',note:'',amount:a})))
-  .concat([7.11,7.11,7.11,7.11,7.11,14,14].map(a=>({id:uid(),date:'',cat:'Gasolina máquina',parcel:'',note:'',amount:a})));
- let c=S.camps.find(x=>/25\/26/.test(x.name));
- if(c&&(c.kilos.length||c.gastos.length||c.abonos.length))return;
- if(!c){c=newCamp('Campaña 25/26');S.camps.unshift(c)}
- Object.assign(c,{workers:w,kilos:k,abonos:ab,gastos:g,fuera:[]});S.cur=c.id}
-const HIST=[{"id":"h1819","name":"Campaña 18/19","price":2.05,"ing":0,"parcels":["Laguna","Cabaña","Habanero","Lagunillas","Cabaña(suelo)","Villar","Venta(revuelta)"],"olivos":{},"w":[],"k":[["2018-12-06","Lagunillas",981.0,"70054",17.14,"Vuelo"],["2018-12-15","Habanero",991.0,"70154",22.04,"Vuelo"],["2018-12-16","Habanero",726.0,"70171",22.05,"Vuelo"],["2018-12-22","Habanero",986.0,"70219",21.43,"Vuelo"],["2018-12-23","Lagunillas",844.0,"30464",16.86,"Vuelo"],["2018-12-23","Lagunillas",1040.0,"70238",17.14,"Vuelo"],["2018-12-29","Lagunillas",1190.0,"70316",20.29,"Vuelo"],["2018-12-30","Lagunillas",1200.0,"70337",20.23,"Vuelo"],["2018-12-31","Lagunillas",1077.0,"70357",19.58,"Vuelo"],["2019-01-06","Lagunillas",375.0,"70436",22.1,"Vuelo"],["2019-01-07","Habanero",1052.0,"70460",23.39,"Vuelo"],["2019-01-18","Habanero",1160.0,"31310",25.01,"Vuelo"],["2019-01-19","Habanero",1110.0,"31338",24.18,"Vuelo"],["2019-02-09","Cabaña",2502.0,"31894",24.52,"Vuelo"],["2019-02-10","Cabaña",709.0,"31932",26.11,"Vuelo"],["2019-02-10","Cabaña(suelo)",611.0,"31931",23.44,"Suelo"],["2019-02-16","Villar",110.0,"70889",16.7,"Vuelo"],["2019-03-03","Venta(revuelta)",544.0,"70967",26.16,"Suelo"]],"ab":[],"g":[["Otros",688.32,"Maquila almazara 0,04 €/kg aceituna"]]},{"id":"h2021","name":"Campaña 20/21","price":3.3573,"ing":0,"parcels":["Laguna","Cabaña","Habanero","Lagunillas"],"olivos":{"Laguna":60,"Cabaña":91,"Habanero":160,"Lagunillas":180},"w":[["Papa",["2020-12-06","2020-12-13","2020-12-19","2021-01-03","2021-01-06","2021-01-10","2021-01-23","2021-01-31","2021-02-13","2021-02-18","2021-02-19","2021-02-20","2021-02-21","2021-02-26","2021-02-27","2021-02-28","2021-03-20","2021-03-21"]],["Raul",["2020-12-06","2020-12-13","2020-12-19","2021-01-03","2021-01-06","2021-01-10","2021-01-23","2021-01-31","2021-02-03","2021-02-04","2021-02-05","2021-02-13","2021-02-14","2021-02-18","2021-02-19","2021-02-20","2021-02-21","2021-02-26","2021-02-14","2021-02-27","2021-02-28","2021-03-20","2021-03-21","2021-04-11","2021-04-17","2021-04-18","2021-04-24"]],["Noelia",["2020-12-06","2021-01-31","2021-02-14"]],["Antonio G",["2020-12-06","2021-02-19","2021-02-26"]]],"k":[["2020-12-06","Habanero",799.0,"A 30124",20.04],["2020-12-13","Habanero",371.0,"A 30186",19.55],["2020-12-19","Habanero",465.0,"A 30307",19.01],["2021-01-03","Habanero",414.0,"M 70258",21.57],["2021-01-06","Habanero",337.0,"M 30777",19.8],["2021-01-10","Laguna",675.0,"A 30815",18.82],["2021-01-23","Laguna",707.0,"A 31107",20.18],["2021-01-31","Cabaña",152.0,"S 31212",21.51],["2021-02-04","Cabaña",591.0,"M 31320",20.33],["2021-02-05","Cabaña",712.0,"M 31367",19.03],["2021-02-13","Cabaña",995.0,"M 31482",19.51],["2021-02-14","Habanero",135.0,"M 70572",24.24],["2021-02-18","Lagunillas",1098.0,"M 31654",17.14],["2021-02-19","Lagunillas",719.0,"M 31681",18.81],["","Lagunillas",725.0,"M 31688",14.3],["2021-02-20","Lagunillas",715.0,"M 31724",13.14],["2021-02-21","Lagunillas",587.0,"M 31748",18.46],["2021-02-26","Lagunillas",349.0,"M 31832",18.4],["","Lagunillas",365.0,"M 70731",20.1]],"ab":[["Laguna",250,0.22,55],["Cabaña",425,0.22,93.5],["Habanero",900,0.22,198],["Lagunillas",1025,0.22,225.5]],"g":[["Arreglos",70,"Arreglo máquina"],["Otros",16,"Cesnaero"],["Tala",331.5,"Tala olivo"],["Picar leña",195,"Picar"],["Riesgos laborales",70,""],["Gasolina máquina",189,"Estimado: 7 € por jornal"],["Gasolina máquina",10.9,""],["Gasolina máquina",5.95,""],["Gasolina máquina",6.05,""],["Gasolina máquina",6.1,""],["Gasolina máquina",9.91,""],["Gasolina máquina",6.1,""],["Gasolina máquina",6.2,""],["Gasolina máquina",10.9,""],["Gasolina máquina",6.35,""],["Gasolina máquina",6.35,""],["Gasolina máquina",6.35,""],["Gasolina máquina",6.55,""],["Gasolina máquina",6.55,""]]},{"id":"h2122","name":"Campaña 21/22","price":3.333,"ing":11566.56,"parcels":["Laguna","Cabaña","Habanero","Lagunillas"],"olivos":{},"w":[["Papa",["2021-12-04","2021-12-05","2021-12-12","2021-12-18","2021-12-19","2021-12-20","2022-01-02","2022-01-06","2022-01-09","2022-01-13","2022-01-14","2022-01-15","2022-01-16","2022-01-22","2022-01-23"]],["Raul",["2021-12-04","2021-12-05","2021-12-11","2021-12-12","2021-12-18","2021-12-19","2021-12-20","2022-01-02","2022-01-06","2022-01-09","2022-01-13","2022-01-14","2022-01-15","2022-01-16","2022-01-22","2022-01-23"]],["Noelia",["2021-12-05","2021-12-12","2021-12-19","2021-12-20","2022-01-02","2022-01-09","2022-01-16"]],["Antonio G",["2021-12-12","2021-12-19"]],["Keba",["2021-12-18","2021-12-19","2021-12-20","2022-01-02"]]],"k":[["2021-12-04","Laguna",780.0,"A 30112",18.02],["2021-12-05","Laguna",926.0,"A 30128",18.66],["2021-12-11","Cabaña",271.0,"A 20101",21.16],["2021-12-12","Cabaña",851.0,"A 20110",19.51],["","Cabaña",800.0,"A 20113",19.06],["2021-12-18","Cabaña",1073.0,"A 20200",21.25],["2021-12-19","Habanero",1720.0,"A 20214",23.41],["2021-12-20","Habanero",904.0,"A 20228",23.18],["","Habanero",724.0,"A 20231",24.29],["2022-01-02","Habanero",1104.0,"A 20310",20.79],["","Habanero",655.0,"A 20315",23.16],["2022-01-06","Cabaña",483.0,"A 20405",21.23],["2022-01-09","Lagunillas",817.0,"A 20464",13.22],["","Lagunillas",851.0,"A 20481",12.51],["2022-01-13","Habanero",867.0,"A 20528",22.04],["2022-01-14","Lagunillas",858.0,"A 20549",17.24],["2022-01-15","Lagunillas",954.0,"A 20580",17.95],["2022-01-16","Lagunillas",765.0,"A 20596",10.2],["","Lagunillas",756.0,"A 20608",14.29],["2022-01-22","Lagunillas",815.0,"A 20712",13.14],["2022-01-23","Lagunillas",859.0,"A 20724",17.11],["2022-01-29","Lagunillas",643.0,"R 20795",18.11]],"ab":[["Laguna",160,0.75,120],["Cabaña",280,0.75,210],["Habanero",480,0.75,360],["Lagunillas",425,0.78,331.5],["Lagunillas",75,0.78,58.5]],"g":[["Arreglos",38,"Arreglo máquina"],["Jornales",252,""],["Otros",15,"Seguridad Social"],["Riesgos laborales",70,""],["Otros",-350,"Jornales Juan (descuento)"],["Gasolina máquina",7.1,""],["Gasolina máquina",7.1,""],["Gasolina máquina",7.1,""],["Gasolina máquina",7.15,""],["Gasolina máquina",5.72,""],["Gasolina máquina",7.15,""],["Gasolina máquina",7.25,""],["Gasolina máquina",7.25,""],["Gasolina máquina",7.3,""],["Gasolina máquina",7.26,""],["Gasolina coche",50.0,""],["Gasolina coche",9.8,""],["Gasolina coche",9.8,""],["Gasolina coche",40.0,""],["Gasolina coche",20.0,""],["Gasolina coche",20.0,""]]},{"id":"h2223","name":"Campaña 22/23","price":4.81,"ing":0,"parcels":["Laguna","Cabaña","Habanero","Lagunillas","Lagunillas/La laguna","La laguna/Cabaña"],"olivos":{"Laguna":65,"Cabaña":95,"Habanero":190,"Lagunillas":170},"w":[["Papa",["2023-01-14","2023-01-15","2023-01-26"]],["Raul",[]],["Noelia",["2023-01-15"]],["Antonio G",["2023-01-14","2023-01-15","2023-01-26"]],["Keba",["2023-01-14","2023-01-15"]],["Tito Jose",["2023-01-14"]],["José Manuel",["2023-01-14"]],["Moro Jose",["2023-01-14"]]],"k":[["2023-01-14","Lagunillas/La laguna",932.0,"20128",9.44],["2023-01-14","Lagunillas",733.0,"20122",13.1],["2023-01-15","La laguna/Cabaña",486.0,"20138",15.32],["2023-01-26","Habanero",145.0,"20183",19.17]],"ab":[["Laguna",200,0.48,96],["Cabaña",325,0.48,156],["Lagunillas",475,0.48,228]],"g":[["Jornales",130,""],["Riesgos laborales",75.02,""],["Gasolina máquina",30,""],["Gasolina máquina",20,""]]}];
-function mk(h){const u=uid;return{id:h.id,name:h.name,price:h.price,ingOver:h.ing||0,jornal:0,parcels:h.parcels,olivos:h.olivos||{},
- workers:h.w.map(x=>({id:u(),name:x[0],days:x[1]})),
- kilos:h.k.map(x=>({id:u(),date:x[0],parcel:x[1],kg:x[2],sample:x[3],rend:x[4],tipo:x[5]||''})),
- abonos:h.ab.map(x=>({id:u(),date:'',parcel:x[0],sacos:x[1],precio:x[2],amount:x[3]})),
- gastos:h.g.map(x=>({id:u(),date:'',cat:x[0],parcel:'',note:x[2]||'',amount:x[1]})),fuera:[],pac:[]}}
-function seedHist(){let f=null;try{f=localStorage.getItem('hist_v1')}catch(e){}if(f)return false;let ch=false;
- HIST.forEach(h=>{if(!S.camps.some(c=>c.id===h.id)){S.camps.push(mk(h));ch=true}});
- try{localStorage.setItem('hist_v1','1')}catch(e){}
- if(ch)S.camps.sort((a,b)=>a.name.localeCompare(b.name));return ch}
-function load(){load0();if(!S.s2526){seed2526();S.s2526=true;save(true)}}
+function norm(c){clean(c);c.pac=c.pac||[];(c.workers||[]).forEach(w=>{w.days=(w.days||[]).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d));w.dp=w.dp||{};w.pagos=w.pagos||[]});if(c.autoP===undefined&&!/^h\d/.test(c.id)&&isPast(c))c.autoP=false;if(autoOn(c)){c.pVE=PRECIOS.r[0][1];c.pV=PRECIOS.r[1][1];c.pL=PRECIOS.r[2][1]}(c.kilos||[]).forEach(k=>{if(k.tipo==='Mezcla')k.tipo='Revuelta'});c.abonos=c.abonos||[];c.fuera=c.fuera||[];c.tratas=c.tratas||[];c.pdata=c.pdata||{};if(!c.olivos){c.olivos={};const d={Laguna:65,Cabaña:95,Habanero:190,Lagunillas:170};c.parcels.forEach(p=>{if(d[p])c.olivos[p]=d[p]})}}
+function load(){load0()}
 function load0(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&o.camps&&o.camps.length){S=o;cleanS();S.camps.forEach(norm);return}}}catch(e){}
  const c=newCamp('Campaña 26/27');S={cur:c.id,camps:[c]}}
 firebase.initializeApp(firebaseConfig);
@@ -263,7 +232,7 @@ async function push(){if(busy){again=true;return}busy=true;dirty=false;
 function saveKnown(){S.known=Object.keys(pushed);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const pending=()=>S.camps.some((c,i)=>pushed[c.id]!==JSON.stringify({...c,ord:i}));
 const editing=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&$('#app').contains(a))};
-async function initSync(){await initSync0();if(synced&&wasEmpty&&seedHist()){render();save(true)}}
+async function initSync(){await initSync0()}
 /* Fusiona nube y dispositivo por campaña: gana la que tenga `upd` mas reciente.
    S.known = campañas que ya estaban en la nube; S.dels = borradas aqui pendientes de borrar alli. */
 async function initSync0(quiet){if(syncing)return;syncing=true;try{
@@ -281,16 +250,17 @@ async function initSync0(quiet){if(syncing)return;syncing=true;try{
   if(known.size)S.camps.forEach(l=>{if(!ids.has(l.id)&&!known.has(l.id))out.push(l)});
   if(!out.length)out.push(newCamp('Campaña nueva'));
   for(const id of dels)if(ids.has(id))await colRef().doc(id).delete();
-  S.dels=[];S.camps=out;S.s2526=true;pushed=np;
+  S.dels=[];S.camps=out;pushed=np;
   if(!S.camps.some(x=>x.id===S.cur))S.cur=S.camps[0].id}
  else pushed={};
- synced=true;saveKnown();
+ synced=true;saveKnown();lastSyncAt=Date.now();
  if(!quiet||JSON.stringify(S.camps)+S.cur!==before&&!editing())render();
  setSync('☁️ Guardado en la nube');
  if(wasEmpty)await push();else if(pending())schedulePush();
 }catch(e){setSync((e.code==='unavailable'||!navigator.onLine)?'⚠️ Sin conexión con Firebase. Datos solo en este dispositivo':'⚠️ No se pudo conectar con Firebase ('+(e.code||'error')+'). Revisa las reglas de Firestore')}
 finally{syncing=false}}
-function resync(){if(!USER||syncing)return;if(!synced){initSync();return}if(busy||dirty)return;initSync0(true)}
+let lastSyncAt=0;
+function resync(ev){if(!USER||syncing)return;if(!synced){initSync();return}if(busy||dirty)return;if(!(ev&&ev.type==='online')&&Date.now()-lastSyncAt<60000)return;initSync0(true)}
 function vLogin(){return `<h1>🫒 Campaña de aceituna</h1><div class="card"><h2>Entrar</h2>
  <label>Correo<input type="email" id="lg-e" autocomplete="username"></label>
  <label style="margin-top:8px">Contraseña<input type="password" id="lg-p" autocomplete="current-password" data-enter="login"></label>
@@ -738,7 +708,7 @@ function vFue(){const c=cur(),rows=[...c.fuera].sort((a,b)=>a.date<b.date?1:a.da
 
 function render(){if(!authReady){$('#app').innerHTML='<p class="mu" style="padding:20px">Cargando…</p>';return}if(!USER){$('#app').innerHTML=vLogin();return}$('#app').innerHTML=head()+({res:vRes,kil:vKil,jor:vJor,abo:vCampo,gas:vGas,fue:vFue,pac:vPac,cmp:vCmp}[tab])()+nav();paint();setSync(syncMsg);document.querySelectorAll('#app .x:not([aria-label])').forEach(b=>b.setAttribute('aria-label','Borrar'))}
 const val=id=>{const e=document.getElementById(id);return e?e.value:''};
-const focus=id=>setTimeout(()=>{const e=document.getElementById(id);e&&e.focus()},0);
+const focusId=id=>setTimeout(()=>{const e=document.getElementById(id);e&&e.focus()},0);
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;
  const a=b.dataset.a,id=b.dataset.id,c=cur(),was=armed;armed=null;
@@ -766,13 +736,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='hardreload'){(async()=>{try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}location.reload()})();return}
  if(a==='simset'){const q=calc(c),v=b.dataset.v;simP=v==='min'?Math.ceil(q.pmin*20)/20:v==='med'?(q.pmed>0?q.pmed:null):v==='ve'?PRECIOS.r[0][1]:PRECIOS.r[2][1];
   const sl=document.getElementById('sim-r');if(sl&&simP>0)sl.value=Math.min(5,Math.max(1,Math.round(simP*20)/20));paint();return}
- if(a==='addt'){ens(c);const pr=val('t-pr').trim();if(!pr){focus('t-pr');return}
+ if(a==='addt'){ens(c);const pr=val('t-pr').trim();if(!pr){focusId('t-pr');return}
   lastDate=val('t-d')||today();lastParcel=val('t-p');
   let sup=num(val('t-sup'));if(!(sup>0))sup=lastParcel?((c.pdata[lastParcel]||{}).ha||0):sum(c.parcels,p=>(c.pdata[p]||{}).ha||0);
   const dosis=val('t-do').trim();let cant=num(val('t-ct')),cantu=val('t-cu')||'L';
   if(!(cant>0)){const dc=dosisCant(dosis,sup);if(dc){cant=dc.cant;cantu=dc.u}}
   c.tratas.push({id:uid(),date:lastDate,anot:today(),parcel:lastParcel,prod:pr,reg:val('t-reg').trim(),plaga:val('t-pl'),dosis,cant:cant>0?cant:0,cantu,ps:num(val('t-ps')),sup,equipo:val('t-eq').trim(),apl:val('t-ap').trim(),carne:val('t-cn').trim(),asesor:val('t-as').trim(),amount:num(val('t-am')),note:val('t-n').trim()});
-  save();render();focus('t-pr');return}
+  save();render();focusId('t-pr');return}
  if(a==='delt'){ens(c);c.tratas=c.tratas.filter(x=>x.id!==id);save();render();return}
  if(a==='expt'){dlFile('registro_fitosanitarios_'+(c.name||'campana').replace(/[^\wáéíóúñ]+/gi,'_')+'.csv',trCSV(c),'text/csv');return}
  if(a==='expa'){dlFile('registro_fitosanitarios_todas_las_campanas.csv',trCSVall(),'text/csv');return}
@@ -791,39 +761,39 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='logout'){try{localStorage.removeItem(KEY);localStorage.removeItem(PIN_K)}catch(e){}auth.signOut().then(()=>location.reload());return}
  if(a==='tab'){go(b.dataset.v);return}
  if(a==='back'){backTab();return}
- if(a==='newc'){adding=true;render();focus('ncn');return}
+ if(a==='newc'){adding=true;render();focusId('ncn');return}
  if(a==='cancelc'){adding=false;render();return}
  if(a==='savec'){const n=val('ncn').trim()||'Campaña nueva',k=newCamp(n,$('#ncc').checked?c:null);S.camps.push(k);S.cur=k.id;adding=false;tab='kil';save();render();return}
- if(a==='addk'){const kg=num(val('k-kg'));if(!(kg>0)){focus('k-kg');return}
+ if(a==='addk'){const kg=num(val('k-kg'));if(!(kg>0)){focusId('k-kg');return}
   lastDate=val('k-d')||today();lastParcel=val('k-p');
-  c.kilos.push({id:uid(),date:lastDate,parcel:lastParcel,kg,sample:val('k-s').trim(),rend:num(val('k-r')),tipo:(lastTipo=val('k-t'))});const pw=psWarn(c,lastParcel,lastDate);save();render();focus('k-kg');if(pw)showBar('⚠️ Plazo de seguridad hasta el '+fmtD(pw.l),'Vale',()=>{},9000);return}
+  c.kilos.push({id:uid(),date:lastDate,parcel:lastParcel,kg,sample:val('k-s').trim(),rend:num(val('k-r')),tipo:(lastTipo=val('k-t'))});const pw=psWarn(c,lastParcel,lastDate);save();render();focusId('k-kg');if(pw)showBar('⚠️ Plazo de seguridad hasta el '+fmtD(pw.l),'Vale',()=>{},9000);return}
  if(a==='delk'){c.kilos=c.kilos.filter(x=>x.id!==id);save();render();return}
  if(a==='addd'){const w=c.workers.find(x=>x.id===id),d=val('d-'+id)||today(),pp=val('dp-'+id);lastDate=d;lastParcel=pp;if(!w.days.includes(d))w.days.push(d);w.dp=w.dp||{};if(pp)w.dp[d]=pp;else delete w.dp[d];save();render();return}
- if(a==='addpg'){const w=c.workers.find(x=>x.id===id),am=num(val('pa-'+id));if(!w)return;if(!(am>0)){focus('pa-'+id);return}
+ if(a==='addpg'){const w=c.workers.find(x=>x.id===id),am=num(val('pa-'+id));if(!w)return;if(!(am>0)){focusId('pa-'+id);return}
   w.pagos=w.pagos||[];w.pagos.push({id:uid(),date:val('pf-'+id)||today(),amount:am});save();render();return}
  if(a==='paytot'){const w=c.workers.find(x=>x.id===id);if(!w)return;const pen=w.days.length*c.jornal-sum(w.pagos||[],x=>x.amount);
   if(!(pen>0.005)){showBar('No hay nada pendiente','Vale',()=>{},4000);return}
   w.pagos=w.pagos||[];w.pagos.push({id:uid(),date:today(),amount:Math.round(pen*100)/100});save();render();return}
  if(a==='delpg'){const w=c.workers.find(x=>x.id===id);if(!w)return;w.pagos=(w.pagos||[]).filter(x=>x.id!==b.dataset.p);save();render();return}
  if(a==='deld'){const w=c.workers.find(x=>x.id===id);w.days=w.days.filter(x=>x!==b.dataset.d);if(w.dp)delete w.dp[b.dataset.d];save();render();return}
- if(a==='addw'){const n=val('nw').trim();if(!n){focus('nw');return}c.workers.push({id:uid(),name:n,days:[],dp:{},pagos:[]});save();render();focus('nw');return}
+ if(a==='addw'){const n=val('nw').trim();if(!n){focusId('nw');return}c.workers.push({id:uid(),name:n,days:[],dp:{},pagos:[]});save();render();focusId('nw');return}
  if(a==='delw'){if(was!=='w'+id){armed='w'+id;render();return}c.workers=c.workers.filter(x=>x.id!==id);save();render();return}
- if(a==='addg'){const am=num(val('g-a'));if(!(am>0)){focus('g-a');return}
-  lastDate=val('g-d')||today();c.gastos.push({id:uid(),date:lastDate,cat:val('g-c'),parcel:val('g-p'),note:val('g-n').trim(),amount:am});save();render();focus('g-a');return}
+ if(a==='addg'){const am=num(val('g-a'));if(!(am>0)){focusId('g-a');return}
+  lastDate=val('g-d')||today();c.gastos.push({id:uid(),date:lastDate,cat:val('g-c'),parcel:val('g-p'),note:val('g-n').trim(),amount:am});save();render();focusId('g-a');return}
  if(a==='delg'){c.gastos=c.gastos.filter(x=>x.id!==id);save();render();return}
- if(a==='addb'){const s=num(val('b-s')),pr=num(val('b-pr'));const am=s>0&&pr>0?s*pr:num(val('b-a'));if(!(am>0)){focus('b-a');return}
-  lastDate=val('b-d')||today();lastParcel=val('b-p');c.abonos.push({id:uid(),date:lastDate,parcel:lastParcel,sacos:s,precio:pr,amount:am});save();render();focus('b-s');return}
+ if(a==='addb'){const s=num(val('b-s')),pr=num(val('b-pr'));const am=s>0&&pr>0?s*pr:num(val('b-a'));if(!(am>0)){focusId('b-a');return}
+  lastDate=val('b-d')||today();lastParcel=val('b-p');c.abonos.push({id:uid(),date:lastDate,parcel:lastParcel,sacos:s,precio:pr,amount:am});save();render();focusId('b-s');return}
  if(a==='delb'){c.abonos=c.abonos.filter(x=>x.id!==id);save();render();return}
- if(a==='addf'){const w=val('f-w').trim();if(!w){focus('f-w');return}lastDate=val('f-d')||today();c.fuera.push({id:uid(),date:lastDate,who:w,amount:num(val('f-a')),note:val('f-n').trim()});save();render();focus('f-w');return}
+ if(a==='addf'){const w=val('f-w').trim();if(!w){focusId('f-w');return}lastDate=val('f-d')||today();c.fuera.push({id:uid(),date:lastDate,who:w,amount:num(val('f-a')),note:val('f-n').trim()});save();render();focusId('f-w');return}
  if(a==='delf'){c.fuera=c.fuera.filter(x=>x.id!==id);save();render();return}
- if(a==='addy'){const am=num(val('y-a'));if(!(am>0)){focus('y-a');return}lastDate=val('y-d')||today();c.pac.push({id:uid(),date:lastDate,concept:val('y-c').trim(),amount:am});save();render();focus('y-c');return}
+ if(a==='addy'){const am=num(val('y-a'));if(!(am>0)){focusId('y-a');return}lastDate=val('y-d')||today();c.pac.push({id:uid(),date:lastDate,concept:val('y-c').trim(),amount:am});save();render();focusId('y-c');return}
  if(a==='dely'){c.pac=c.pac.filter(x=>x.id!==id);save();render();return}
- if(a==='editol'){const p=val('b-p'),w=document.getElementById('b-olw');w.innerHTML='<div class="row" style="margin-top:4px"><input type="number" inputmode="numeric" id="b-oi" data-enter="saveol" value="'+(c.olivos[p]||'')+'" placeholder="Olivos" style="margin:0;padding:7px 8px"><button type="button" class="btn" data-a="saveol" style="padding:9px 12px">Guardar</button><button type="button" class="x" data-a="cancelol">✕</button></div>';focus('b-oi');return}
+ if(a==='editol'){const p=val('b-p'),w=document.getElementById('b-olw');w.innerHTML='<div class="row" style="margin-top:4px"><input type="number" inputmode="numeric" id="b-oi" data-enter="saveol" value="'+(c.olivos[p]||'')+'" placeholder="Olivos" style="margin:0;padding:7px 8px"><button type="button" class="btn" data-a="saveol" style="padding:9px 12px">Guardar</button><button type="button" class="x" data-a="cancelol">✕</button></div>';focusId('b-oi');return}
  if(a==='saveol'){c.olivos[val('b-p')]=num(val('b-oi'));save();document.getElementById('b-olw').innerHTML=olHtml();paint();return}
  if(a==='cancelol'){document.getElementById('b-olw').innerHTML=olHtml();updOl();return}
  if(a==='usep'){c[b.dataset.f]=num(b.dataset.v);save();render();return}
  if(a==='usep3'){c.autoP=true;save();render();return}
- if(a==='addp'){const n=val('np').trim();if(n&&!c.parcels.includes(n)){c.parcels.push(n);c.olivos[n]=num(val('np-o'));save()}render();focus('np');return}
+ if(a==='addp'){const n=val('np').trim();if(n&&!c.parcels.includes(n)){c.parcels.push(n);c.olivos[n]=num(val('np-o'));save()}render();focusId('np');return}
  if(a==='delp'){delete c.olivos[c.parcels.splice(+b.dataset.i,1)[0]];save();render();return}
  if(a==='delc'){if(was!=='c'){armed='c';render();return}S.dels=(S.dels||[]).concat(c.id);S.camps=S.camps.filter(x=>x.id!==c.id);S.cur=S.camps[0].id;save(true);render();return}
  if(a==='exp'){const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),dl=document.createElement('a');dl.href=u;dl.download='copia_aceituna_'+today()+'.json';document.body.appendChild(dl);dl.click();dl.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);$('#msg').textContent='Copia descargada en tu dispositivo.';return}
