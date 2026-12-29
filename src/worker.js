@@ -201,13 +201,44 @@ async function leerGuardado(env) {
   catch { return null; }
 }
 
+/* ---- Seguridad Social por jornada (peón eventual del olivar): se revisa los lunes ---- */
+const URL_SS = 'https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/10777/36537';
+const AT_OLIVAR = 2.6; // accidentes, CNAE 01: no figura en esa página
+async function actualizarSS(env) {
+  const t = toText(await get(URL_SS)).replace(/[|*#]/g, ' ').replace(/\s+/g, ' ');
+  const n = (re, s) => { const m = re.exec(s); if (!m) throw new Error('La página de la Seguridad Social ha cambiado'); return parseFloat(m[1].replace(',', '.')); };
+  const i = t.search(/COTIZACIÓN EN PERÍODOS DE ACTIVIDAD/i);
+  if (i < 0) throw new Error('No encuentro el apartado agrario');
+  const s = t.slice(i, i + 9000);
+  const anio = n(/AÑO (\d{4})/i, t.slice(Math.max(0, i - 60), i));
+  const base = n(/JORNADAS REALES.*?\b10 Peones (\d+,\d+)/i, s);
+  const minima = n(/inferior a [\d.,]+ euros mensuales o (\d+,\d+) euros por jornada/i, s);
+  const paro = n(/car[aá]cter eventual (\d+,\d+)/i, s);
+  const fogasa = n(/FOGASA (\d,\d+)/, s);
+  const fp = n(/FORMACIÓN PROFESIONAL (\d,\d+)/i, s);
+  const mei = n(/Equidad Intergeneracional.{0,250}?del que el (\d,\d+) por ciento será a cargo del empleador/i, t);
+  const cuota = Math.round((minima + base * (AT_OLIVAR + paro + fogasa + fp + mei) / 100) * 100) / 100;
+  if (!(cuota > 8 && cuota < 30)) throw new Error('Cuota fuera de lo normal: ' + cuota);
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS cuotas (anio INTEGER PRIMARY KEY, cuota REAL NOT NULL)').run();
+  await env.DB.prepare('INSERT OR REPLACE INTO cuotas VALUES (?, ?)').bind(anio, cuota).run();
+  return { anio, cuota, base };
+}
+
 export default {
-  async scheduled(event, env) { await actualizarPrecios(env); },
+  async scheduled(event, env) {
+    if (event.cron === '0 6 * * MON') await actualizarSS(env); else await actualizarPrecios(env);
+  },
   async fetch(req, env) {
     const url = new URL(req.url), p = url.pathname;
     if (p === '/precios.json') {
       const d = await leerGuardado(env);
       return d ? json(d) : env.ASSETS.fetch(req);
+    }
+    if (p === '/cuotas.json') {
+      try {
+        const { results } = await env.DB.prepare('SELECT anio, cuota FROM cuotas').all();
+        return json(Object.fromEntries(results.map(r => [r.anio, r.cuota])));
+      } catch { return json({}); }
     }
     if (!p.startsWith('/api/')) return env.ASSETS.fetch(req);
     if (!env.APP_EMAIL || !env.APP_PASSWORD || !env.SESSION_KEY) return json({ error: 'sin-configurar' }, 500);
@@ -236,6 +267,10 @@ export default {
     if (!(await sesion(req, env))) return json({ error: 'sesion' }, 401);
     if (p === '/api/actualizar-precios') {
       try { return json({ ok: true, ...(await actualizarPrecios(env)) }); }
+      catch (e) { return json({ ok: false, error: e.message }, 502); }
+    }
+    if (p === '/api/actualizar-ss') {
+      try { return json({ ok: true, ...(await actualizarSS(env)) }); }
       catch (e) { return json({ ok: false, error: e.message }, 502); }
     }
     if (p === '/api/campanas' && req.method === 'GET') {
