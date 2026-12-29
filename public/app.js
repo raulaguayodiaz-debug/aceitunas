@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v24 · 29 dic 2026';
+const APP_V='v25 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -19,7 +19,7 @@ function cleanRec(r){const o={};if(!r||typeof r!=='object'||Array.isArray(r))ret
  for(const k of Object.keys(r)){if(!/^[A-Za-z]\w{0,30}$/.test(k)||BAD_KEY.test(k))continue;const v=r[k];
   o[k]=k==='id'?sid(v):(k==='date'||k==='anot')?sd(v):k==='parcel'?pnm(v):NUMK.has(k)?sn(v):typeof v==='string'?ss(v):typeof v==='boolean'?v:typeof v==='number'?(Number.isFinite(v)?v:0):''}
  if(!o.id)o.id=uid();return o}
-const CAMP_KEYS=['id','name','price','jornal','ssdia','pVE','pV','pL','ingOver','autoP','parcels','olivos','pdata','workers','kilos','gastos','abonos','fuera','pac','tratas','ord','upd'];
+const CAMP_KEYS=['id','name','price','jornal','ssdia','pVE','pV','pL','ingOver','autoP','parcels','olivos','pdata','workers','kilos','gastos','abonos','fuera','pac','tratas','titular','finca','cultivos','iteaf','ord','upd'];
 function clean(c){if(!c||typeof c!=='object')return c;
  for(const k of Object.keys(c))if(!CAMP_KEYS.includes(k))delete c[k];
  c.id=sid(c.id);c.name=ss(c.name,80);
@@ -34,6 +34,7 @@ function clean(c){if(!c||typeof c!=='object')return c;
   if(w.dp&&typeof w.dp==='object')for(const d of Object.keys(w.dp)){const dd=sd(d),p=pnm(w.dp[d]);if(dd&&p)dp[dd]=p}
   return{id:sid(w.id),name:ss(w.name,60),ss:w.ss===true,days:[...new Set(arr(w.days).map(sd).filter(Boolean))],dp,pagos:arr(w.pagos).map(x=>{x=cleanRec(x);return{id:sid(x.id),date:x.date||'',amount:sn(x.amount)}})}});
  for(const k of ['kilos','gastos','abonos','fuera','pac','tratas'])c[k]=arr(c[k]).map(cleanRec);
+ for(const k of ['titular','finca','cultivos','iteaf'])if(k in c)c[k]=ss(c[k],120);
  return c}
 function cleanS(){S.camps=arr(S.camps).filter(x=>x&&typeof x==='object').slice(0,60);
  S.known=arr(S.known).map(String).filter(x=>SAFE_ID.test(x));S.dels=arr(S.dels).map(String).filter(x=>SAFE_ID.test(x));
@@ -210,7 +211,7 @@ function newCamp(name,from){return{id:uid(),name,price:3.56,pVE:PRECIOS.r[0][1],
  parcels:from?[...from.parcels]:['Laguna','Cabaña','Habanero','Lagunillas'],
  olivos:from?{...from.olivos}:{Laguna:65,Cabaña:95,Habanero:190,Lagunillas:170},
  workers:(from?from.workers:[]).map(w=>({id:uid(),name:w.name,ss:!!w.ss,days:[]})),
- kilos:[],gastos:[],abonos:[],fuera:[],pac:[],tratas:[],pdata:from?JSON.parse(JSON.stringify(from.pdata||{})):{}}}
+ titular:from&&from.titular||'',finca:from&&from.finca||'',cultivos:from&&from.cultivos||'',iteaf:from&&from.iteaf||'',kilos:[],gastos:[],abonos:[],fuera:[],pac:[],tratas:[],pdata:from?JSON.parse(JSON.stringify(from.pdata||{})):{}}}
 function norm(c){clean(c);c.pac=c.pac||[];(c.workers||[]).forEach(w=>{w.days=(w.days||[]).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d));w.dp=w.dp||{};w.pagos=w.pagos||[]});if(c.autoP===undefined&&!/^h\d/.test(c.id)&&isPast(c))c.autoP=false;if(autoOn(c)){c.pVE=PRECIOS.r[0][1];c.pV=PRECIOS.r[1][1];c.pL=PRECIOS.r[2][1]}(c.kilos||[]).forEach(k=>{if(k.tipo==='Mezcla')k.tipo='Revuelta'});c.abonos=c.abonos||[];c.fuera=c.fuera||[];c.tratas=c.tratas||[];c.pdata=c.pdata||{};if(!c.olivos){c.olivos={};const d={Laguna:65,Cabaña:95,Habanero:190,Lagunillas:170};c.parcels.forEach(p=>{if(d[p])c.olivos[p]=d[p]})}}
 function load(){load0()}
 function load0(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&o.camps&&o.camps.length){S=o;cleanS();S.camps.forEach(norm);return}}}catch(e){}
@@ -574,8 +575,69 @@ const trCSVall=()=>csvText([...S.camps].sort((a,b)=>seasonNum(a)-seasonNum(b)).f
 function dlFile(name,text,type){const blob=new Blob(['\ufeff'+text],{type:type+';charset=utf-8'});
  try{const f=new File([blob],name,{type});if(isIOS&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}}catch(e){}
  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+
+/* ---- Cuaderno de explotación en PDF (sin librerías) ---- */
+const EXPL=[['titular','Titular'],['finca','Explotación (finca y municipio)'],['cultivos','Cultivos'],['iteaf','ITEAF del equipo vigente hasta']];
+const masMes=d=>{if(!d)return '';const x=new Date(d+'T12:00:00Z'),dia=x.getUTCDate();x.setUTCMonth(x.getUTCMonth()+1);if(x.getUTCDate()!==dia)x.setUTCDate(0);return x.toISOString().slice(0,10)};
+const fLarga=d=>d?d.split('-').reverse().join('/'):'';
+function hacerPdf(bloques,pie){
+ const W=595,H=842,M=48,pags=[[]];let y=H-M;
+ const lat=s=>String(s).replace(/€/g,'\x80').replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/[^\x20-\x7e\x80\xa0-\xff]/g,'?');
+ const lit=s=>lat(s).replace(/[\\()]/g,'\\$&');
+ for(const [txt,size=10,bold=0,gap=0] of bloques){
+  const max=Math.floor((W-2*M)/(size*(bold?.57:.52))),lin=[];let l='';
+  for(let w of lat(txt).split(' ')){while(w.length>max){if(l){lin.push(l);l=''}lin.push(w.slice(0,max));w=w.slice(max)}
+   if((l+' '+w).trim().length>max){lin.push(l);l=w}else l=(l?l+' ':'')+w}
+  lin.push(l);y-=gap;
+  if(bold&&y<M+90){pags.push([]);y=H-M}
+  for(const t of lin){if(y<M+30){pags.push([]);y=H-M}y-=size*1.35;pags[pags.length-1].push(`BT /F${bold?2:1} ${size} Tf ${M} ${y.toFixed(1)} Td (${lit(t)}) Tj ET`)}
+ }
+ const obj=['<</Type/Catalog/Pages 2 0 R>>','','<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>','<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>'],kids=[];
+ pags.forEach((p,i)=>{const s=p.join('\n')+`\nBT /F1 8 Tf ${M} 28 Td (${lit(pie+' · Página '+(i+1)+'/'+pags.length)}) Tj ET`,n=obj.length+1;kids.push(n+' 0 R');
+  obj.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${n+1} 0 R>>`,`<</Length ${s.length}>>\nstream\n${s}\nendstream`)});
+ obj[1]=`<</Type/Pages/Kids[${kids.join(' ')}]/Count ${kids.length}>>`;
+ let out='%PDF-1.4\n';const off=obj.map((o,i)=>{const at=out.length;out+=`${i+1} 0 obj\n${o}\nendobj\n`;return at});
+ const x=out.length;out+=`xref\n0 ${obj.length+1}\n0000000000 65535 f \n${off.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${obj.length+1}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;
+ return Uint8Array.from(out,ch=>ch.charCodeAt(0));
+}
+function pdfCuaderno(c){
+ ens(c);const b=[],v=x=>String(x==null?'':x).trim()||'(sin anotar)',par=(k,x)=>b.push([k+': '+v(x)]);
+ const uniq=k=>[...new Set(c.tratas.map(t=>[].concat(k).map(f=>t[f]).filter(Boolean).join(' - carné ')).filter(Boolean))].join('; ');
+ const plazo=(date,anot)=>(anot?'Registrado: '+fLarga(anot)+(dBetween(date,anot)>dBetween(date,masMes(date))?' (fuera de plazo)':' (en plazo)'):'Fecha de anotación: (sin anotar)')+' - Límite de registro: '+fLarga(masMes(date));
+ b.push(['Cuaderno de explotación - Carpeta para inspección',16,1],['Campaña '+String(c.name).replace(/^campaña\s*/i,''),11]);
+ b.push(['1. La explotación',13,1,14]);
+ par('Titular',c.titular);par('Explotación',c.finca);par('Cultivos',c.cultivos);par('Aplicador',uniq(['apl','carne']));par('Asesor',uniq('asesor'));
+ par('Equipo',uniq('equipo')+(c.iteaf?' - ITEAF vigente hasta '+c.iteaf:''));
+ b.push(['Parcelas',11,1,8]);
+ c.parcels.forEach(p=>{const d=c.pdata[p]||{};b.push([`${p} - Olivar ${d.variedad||''} - ${d.ha>0?fm(d.ha)+' ha':'superficie sin anotar'} - SIGPAC: ${v(d.sigpac)}`])});
+ if(!c.parcels.length)b.push(['(sin parcelas)']);
+ b.push(['2. Registro de tratamientos y abonados',13,1,14]);
+ const supDe=r=>r.parcel?((c.pdata[r.parcel]||{}).ha||0):sum(c.parcels,p=>(c.pdata[p]||{}).ha||0);
+ const todo=[...c.tratas.map(t=>({t,date:t.date})),...c.abonos.map(a=>({a,date:a.date}))].sort((x,y)=>x.date<y.date?-1:1);
+ for(const {t,a,date} of todo){
+  if(t){const sup=effSup(c,t),falta=trMissing(c,t),u=t.cantu||'L';
+   b.push([`Tratamiento del ${fLarga(date)}${falta.length?' - Pendiente de datos':''}`,11,1,12]);
+   par('Parcela',(t.parcel||'Todas')+(sup>0?' ('+fm(sup)+' ha)':''));par('Plaga o motivo',t.plaga);par('Producto',t.prod);par('Nº de registro',t.reg);
+   par('Cantidad',t.cant>0?fm(t.cant)+' '+u:'');par('Dosis por hectárea',t.cant>0&&sup>0?fm(Math.round(t.cant/sup*1000)/1000)+' '+u+'/ha':t.dosis);
+   par('Aplicador y equipo',[t.apl,t.carne&&'carné '+t.carne,t.equipo].filter(Boolean).join(' - '));
+   if(t.ps>0)par('Plazo de seguridad',t.ps+' días');
+   par('Eficacia',[t.efi||'Pendiente de recoger',t.efin].filter(Boolean).join(' - '));
+   if(falta.length)par('Falta',falta.join(', '));
+  }else{const sup=supDe(a);
+   b.push([`Abonado del ${fLarga(date)}`,11,1,12]);
+   par('Parcela',(a.parcel||'Todas')+(sup>0?' ('+fm(sup)+' ha)':''));par('Producto',a.prod);par('Cantidad',a.sacos>0?fm(a.sacos)+' kg':'');
+   par('Dosis por hectárea',a.sacos>0&&sup>0?fm(Math.round(a.sacos/sup*1000)/1000)+' kg/ha':'');
+  }
+  b.push([plazo(date,(t||a).anot)]);
+ }
+ if(!todo.length)b.push(['Todavía no hay tratamientos ni abonados en esta campaña.']);
+ b.push(['3. Notas de la carpeta',13,1,14],['El registro recoge lo anotado por el titular. Esta app no comprueba los productos ni las dosis contra el registro oficial de fitosanitarios.'],['Los datos que faltan aparecen como "(sin anotar)".']);
+ const url=URL.createObjectURL(new Blob([hacerPdf(b,'Generado el '+fLarga(today())+' · Gestión del Campo')],{type:'application/pdf'})),el=document.createElement('a');
+ el.href=url;el.download='cuaderno_'+String(c.name).replace(/^campaña\s*/i,'').replace(/\W+/g,'-')+'.pdf';document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+const pdfCard=c=>`<details class="card dd" data-od="pdf"${od('pdf')}><summary>📄 Cuaderno en PDF<small>Datos de la explotación y descarga</small></summary><div style="margin-top:12px">${EXPL.map(([k,l])=>`<label style="display:block;margin-bottom:8px">${l}<input type="text" maxlength="120" data-t="c" data-f="${k}" value="${esc(c[k]||'')}"></label>`).join('')}<button class="btn" style="width:100%" data-a="pdf">Descargar PDF</button></div></details>`;
 function vCampo(){ens(cur());
- return `<div class="seg">${[['abo','Abono'],['tra','Tratamientos'],['par','Parcelas']].map(([k,l])=>`<button type="button" data-a="campov" data-v="${k}" class="${k===campoV?'on':''}">${l}</button>`).join('')}</div>`+({abo:vAbo,tra:vTra,par:vPar}[campoV]||vAbo)()}
+ return pdfCard(cur())+`<div class="seg">${[['abo','Abono'],['tra','Tratamientos'],['par','Parcelas']].map(([k,l])=>`<button type="button" data-a="campov" data-v="${k}" class="${k===campoV?'on':''}">${l}</button>`).join('')}</div>`+({abo:vAbo,tra:vTra,par:vPar}[campoV]||vAbo)()}
 function trRow(c,t){const l=psLibre(t),act=l&&l>today()&&t.date<=today(),id=`data-t="t" data-id="${t.id}"`,miss=trMissing(c,t),late=trLate(t);
  const inp=(f,ty)=>`<input type="${ty}" ${ty==='number'?'step="any" inputmode="decimal"':''} ${id} data-f="${f}" value="${esc(t[f]||'')}">`;
  const pl=PLAGAS.includes(t.plaga)||!t.plaga?PLAGAS:[...PLAGAS,t.plaga];
@@ -590,6 +652,7 @@ function trRow(c,t){const l=psLibre(t),act=l&&l>today()&&t.date<=today(),id=`dat
  <label style="display:block;margin-top:8px">Equipo de aplicación (nº ROMA)${inp('equipo','text')}</label>
  <div class="g" style="margin-top:8px"><label>Aplicador${inp('apl','text')}</label><label>Nº de carné${inp('carne','text')}</label></div>
  <label style="display:block;margin-top:8px">Asesor (nombre y nº ROPO, si lo hay)${inp('asesor','text')}</label><label style="display:block;margin-top:8px">Nota${inp('note','text')}</label>
+ <div class="g" style="margin-top:8px"><label>Eficacia<select ${id} data-f="efi">${opts(['Pendiente de recoger','Buena','Regular','Mala'],t.efi||'Pendiente de recoger')}</select></label><label>Observación de eficacia${inp('efin','text')}</label></div>
  <button class="btn d" style="margin-top:10px" data-a="delt" data-id="${t.id}">Borrar tratamiento</button></div></details>`}
 function fitCard(c){const d=dBetween(today(),'2027-01-01'),vig=d<=0,n=c.tratas.length,ok=c.tratas.filter(t=>!trMissing(c,t).length).length,late=c.tratas.filter(trLate).length;
  const sub=vig?'Obligatorio desde el 1 de enero de 2027':`Obligatorio desde el 1 de enero de 2027 · faltan ${d} ${d===1?'día':'días'}`,pg='style="margin:10px 0 0;font-size:14px"';
@@ -645,6 +708,7 @@ function vAbo(){const c=cur(),rows=[...c.abonos].sort((a,b)=>a.date<b.date?1:a.d
  <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Añadir abono</h2><span class="mu" style="font-weight:700;color:var(--ac)"><span data-calc="tsac"></span> kg</span></div><div class="g">
  <label>Fecha<input type="date" id="b-d" value="${lastDate||today()}"></label>
  <label>Pedazo<select id="b-p">${parcelOpts(c,lastParcel)}</select><div id="b-olw">${olHtml()}</div></label>
+ <label>Producto<input type="text" id="b-n" maxlength="80" list="b-prods" autocomplete="off" placeholder="Ej.: NPK 15-15-15"></label><datalist id="b-prods">${[...new Set(c.abonos.map(a=>a.prod).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
  <label>Kilos<input type="number" step="any" inputmode="decimal" id="b-s" data-enter="addb"></label>
  <label>€ por kilo<input type="number" step="any" inputmode="decimal" id="b-pr" data-enter="addb"></label>
  
@@ -653,10 +717,10 @@ function vAbo(){const c=cur(),rows=[...c.abonos].sort((a,b)=>a.date<b.date?1:a.d
  <button class="btn" style="width:100%" data-a="addb">Añadir abono</button></div>
  <div class="card"><h2>Abono por pedazo</h2>${bars(pb,eur)}</div>
  <div class="card"><h2>Registro <span class="mu">· ${c.abonos.length} entradas</span></h2>
- ${rows.length?`<div class="tw"><table style="min-width:680px"><thead><tr><th>Fecha</th><th>Pedazo</th><th>Kilos</th><th>€/kilo</th><th>Olivos</th><th>Importe €</th><th></th></tr></thead><tbody>
+ ${rows.length?`<div class="tw"><table style="min-width:680px"><thead><tr><th>Fecha</th><th>Pedazo</th><th>Producto</th><th>Kilos</th><th>€/kilo</th><th>Olivos</th><th>Importe €</th><th></th></tr></thead><tbody>
  ${rows.map(g=>`<tr><td style="min-width:128px">${inp(g,'date','date')}</td><td style="min-width:104px"><select data-t="b" data-id="${g.id}" data-f="parcel">${parcelOpts(c,g.parcel)}</select></td>
- <td style="min-width:64px">${inp(g,'sacos','number')}</td><td style="min-width:64px">${inp(g,'precio','number')}</td><td class="r" data-calc="ol:${g.id}"></td><td style="min-width:80px">${inp(g,'amount','number')}</td><td><button class="x" data-a="delb" data-id="${g.id}">✕</button></td></tr>`).join('')}</tbody>
- <tfoot><tr><td colspan="2">Total</td><td data-calc="tsac"></td><td></td><td></td><td data-calc="tab"></td><td></td></tr></tfoot></table></div>`:'<div class="empty">Todavía no hay abono apuntado.</div>'}</div>`}
+ <td style="min-width:130px">${inp(g,'prod','text')}</td><td style="min-width:64px">${inp(g,'sacos','number')}</td><td style="min-width:64px">${inp(g,'precio','number')}</td><td class="r" data-calc="ol:${g.id}"></td><td style="min-width:80px">${inp(g,'amount','number')}</td><td><button class="x" data-a="delb" data-id="${g.id}">✕</button></td></tr>`).join('')}</tbody>
+ <tfoot><tr><td colspan="3">Total</td><td data-calc="tsac"></td><td></td><td></td><td data-calc="tab"></td><td></td></tr></tfoot></table></div>`:'<div class="empty">Todavía no hay abono apuntado.</div>'}</div>`}
 
 const CMP=[['ben','Beneficio'],['kg','Kilos'],['litros','Litros'],['rend','Rendimiento'],['ing','Ingresos'],['gas','Gastos'],['clit','Coste por litro'],['kjor','Kg por jornal']];
 let cmpM='ben';
@@ -743,6 +807,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='hardreload'){(async()=>{try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}location.reload()})();return}
  if(a==='simset'){const q=calc(c),v=b.dataset.v;simP=v==='min'?Math.ceil(q.pmin*20)/20:v==='med'?(q.pmed>0?q.pmed:null):v==='ve'?PRECIOS.r[0][1]:PRECIOS.r[2][1];
   const sl=document.getElementById('sim-r');if(sl&&simP>0)sl.value=Math.min(5,Math.max(1,Math.round(simP*20)/20));paint();return}
+ if(a==='pdf'){pdfCuaderno(c);return}
  if(a==='addt'){ens(c);const pr=val('t-pr').trim();if(!pr){focusId('t-pr');return}
   lastDate=val('t-d')||today();lastParcel=val('t-p');
   let sup=num(val('t-sup'));if(!(sup>0))sup=lastParcel?((c.pdata[lastParcel]||{}).ha||0):sum(c.parcels,p=>(c.pdata[p]||{}).ha||0);
@@ -789,7 +854,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   lastDate=val('g-d')||today();c.gastos.push({id:uid(),date:lastDate,cat:val('g-c').trim()||'Otros',parcel:val('g-p'),note:val('g-n').trim(),amount:am});save();render();focusId('g-a');return}
  if(a==='delg'){c.gastos=c.gastos.filter(x=>x.id!==id);save();render();return}
  if(a==='addb'){const s=num(val('b-s')),pr=num(val('b-pr'));const am=s>0&&pr>0?s*pr:num(val('b-a'));if(!(am>0)){focusId('b-a');return}
-  lastDate=val('b-d')||today();lastParcel=val('b-p');c.abonos.push({id:uid(),date:lastDate,parcel:lastParcel,sacos:s,precio:pr,amount:am});save();render();focusId('b-s');return}
+  lastDate=val('b-d')||today();lastParcel=val('b-p');c.abonos.push({id:uid(),date:lastDate,parcel:lastParcel,prod:val('b-n').trim(),anot:today(),sacos:s,precio:pr,amount:am});save();render();focusId('b-s');return}
  if(a==='delb'){c.abonos=c.abonos.filter(x=>x.id!==id);save();render();return}
  if(a==='addf'){const w=val('f-w').trim();if(!w){focusId('f-w');return}lastDate=val('f-d')||today();c.fuera.push({id:uid(),date:lastDate,who:w,amount:num(val('f-a')),note:val('f-n').trim()});save();render();focusId('f-w');return}
  if(a==='delf'){c.fuera=c.fuera.filter(x=>x.id!==id);save();render();return}
