@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v23 · 29 dic 2026';
+const APP_V='v24 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -393,7 +393,7 @@ function fcCard(c,r){const fc=forecast(c,r);
  <p class="mu" style="margin:8px 0 0">Beneficio = litros × precio simulado + PAC − gastos previstos (<span data-calc="fgas"></span>, lo mayor entre los de ahora y la media de campañas anteriores). Es orientativo: el olivar da más un año que otro.</p></div></details>`}
 function vRes(){const c=cur(),r=calc(c);
  const pk={};c.kilos.forEach(k=>{const p=k.parcel||'Sin pedazo';pk[p]=(pk[p]||0)+k.kg});
- const gc={};c.gastos.forEach(g=>gc[g.cat]=(gc[g.cat]||0)+g.amount);if(r.jor)gc['Jornales']=r.jor;if(r.seg)gc['Seguridad Social']=(gc['Seguridad Social']||0)+r.seg;const ab=sum(c.abonos,a=>a.amount);if(ab)gc['Abono']=(gc['Abono']||0)+ab;const trc=sum(c.tratas||[],t=>t.amount);if(trc)gc['Tratamientos']=(gc['Tratamientos']||0)+trc;
+ const gc=Object.create(null);c.gastos.forEach(g=>gc[g.cat]=(gc[g.cat]||0)+g.amount);if(r.jor)gc['Jornales']=r.jor;if(r.seg)gc['Seguridad Social']=(gc['Seguridad Social']||0)+r.seg;const ab=sum(c.abonos,a=>a.amount);if(ab)gc['Abono']=(gc['Abono']||0)+ab;const trc=sum(c.tratas||[],t=>t.amount);if(trc)gc['Tratamientos']=(gc['Tratamientos']||0)+trc;
  const st=(l,k,h)=>`<div class="st${h?' hl':''}"><span>${l}</span><b data-calc="${k}"></b></div>`;
  return `<div class="stats">${st('Kilos recogidos','kg')}${st('Rendimiento medio','rend')}${st('Litros de aceite','litros')}${st('Ingresos por kilos','ing')}${st('Ingresos PAC','pacT')}${st('Gastos','gas')}<div class="st hl" style="grid-column:1/-1"><span>Beneficio (ingresos + PAC − gastos)</span><b data-calc="ben"></b></div></div>
  <div class="card"><h2>Precio del aceite en origen · Jaén</h2>
@@ -532,14 +532,14 @@ function vGas(){const c=cur(),rows=[...c.gastos].sort((a,b)=>a.date<b.date?1:a.d
  return `<div class="stats"><div class="st hl" style="grid-column:1/-1"><span>Total gastos (incluye abono${c.jornal?', jornales':''}, Seguridad Social y tratamientos)</span><b data-calc="gall"></b></div></div>
  <div class="card"><h2>Añadir gasto</h2><div class="g">
  <label>Fecha<input type="date" id="g-d" value="${lastDate||today()}"></label>
- <label>Concepto<select id="g-c">${opts(CATS,'')}</select></label>
+ <label>Concepto<input type="text" id="g-c" list="conc" maxlength="60" autocomplete="off" placeholder="Escribe o elige"></label><datalist id="conc">${[...new Set([...CATS,...c.gastos.map(g=>g.cat).filter(Boolean)])].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
  <label>Pedazo<select id="g-p">${parcelOpts(c,'','General')}</select></label>
  <label>Importe (€)<input type="number" step="any" inputmode="decimal" id="g-a" data-enter="addg"></label></div>
  <label>Nota (opcional)<input id="g-n" data-enter="addg"></label>
  <button class="btn" style="width:100%;margin-top:8px" data-a="addg">Añadir gasto</button></div>
  <div class="card"><h2>Registro <span class="mu">· ${c.gastos.length} gastos</span></h2>
  ${rows.length?`<div class="tw"><table style="min-width:640px"><thead><tr><th>Fecha</th><th>Concepto</th><th>Pedazo</th><th>Nota</th><th>€</th><th></th></tr></thead><tbody>
- ${lim(rows,'gas').map(g=>`<tr><td style="min-width:128px">${inp(g,'date','date')}</td><td style="min-width:130px"><select data-t="g" data-id="${g.id}" data-f="cat">${opts(CATS.includes(g.cat)?CATS:[...CATS,g.cat],g.cat)}</select></td>
+ ${lim(rows,'gas').map(g=>`<tr><td style="min-width:128px">${inp(g,'date','date')}</td><td style="min-width:130px"><input type="text" list="conc" maxlength="60" autocomplete="off" data-t="g" data-id="${g.id}" data-f="cat" value="${esc(g.cat||'')}"></td>
  <td style="min-width:100px"><select data-t="g" data-id="${g.id}" data-f="parcel">${parcelOpts(c,g.parcel,'General')}</select></td>
  <td style="min-width:110px">${inp(g,'note','text')}</td><td style="min-width:80px">${inp(g,'amount','number')}</td><td><button class="x" data-a="delg" data-id="${g.id}">✕</button></td></tr>`).join('')}</tbody></table></div>${more(rows,'gas')}${more(rows,'kil')}`:'<div class="empty">Todavía no hay gastos.</div>'}</div>`}
 
@@ -786,7 +786,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='addw'){const n=val('nw').trim();if(!n){focusId('nw');return}c.workers.push({id:uid(),name:n,days:[],dp:{},pagos:[]});save();render();focusId('nw');return}
  if(a==='delw'){if(was!=='w'+id){armed='w'+id;render();return}c.workers=c.workers.filter(x=>x.id!==id);save();render();return}
  if(a==='addg'){const am=num(val('g-a'));if(!(am>0)){focusId('g-a');return}
-  lastDate=val('g-d')||today();c.gastos.push({id:uid(),date:lastDate,cat:val('g-c'),parcel:val('g-p'),note:val('g-n').trim(),amount:am});save();render();focusId('g-a');return}
+  lastDate=val('g-d')||today();c.gastos.push({id:uid(),date:lastDate,cat:val('g-c').trim()||'Otros',parcel:val('g-p'),note:val('g-n').trim(),amount:am});save();render();focusId('g-a');return}
  if(a==='delg'){c.gastos=c.gastos.filter(x=>x.id!==id);save();render();return}
  if(a==='addb'){const s=num(val('b-s')),pr=num(val('b-pr'));const am=s>0&&pr>0?s*pr:num(val('b-a'));if(!(am>0)){focusId('b-a');return}
   lastDate=val('b-d')||today();lastParcel=val('b-p');c.abonos.push({id:uid(),date:lastDate,parcel:lastParcel,sacos:s,precio:pr,amount:am});save();render();focusId('b-s');return}
