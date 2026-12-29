@@ -1,19 +1,13 @@
 /* Service worker · Campaña de aceituna
    Sube el número de VERSION cada vez que cambies index.html, para que los móviles se actualicen. */
-const VERSION = 'aceituna-v19';
-const SHELL = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
-const LIBS = [
-  'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
-  'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js',
-  'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js'
-];
+const VERSION = 'aceituna-v21';
+const SHELL = ['./', 'index.html', 'app.js', 'nube.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const INDEX = new URL('index.html', self.registration.scope).href;
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(VERSION);
     await Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})));
-    await Promise.all(LIBS.map(u => fetch(u, { mode: 'cors' }).then(r => r.ok && c.put(u, r)).catch(() => {})));
   })());
 });
 
@@ -61,25 +55,15 @@ async function netFirst(req) {
   }
 }
 
-// Librerías de Firebase (la URL lleva la versión, no cambia nunca).
-async function cacheFirst(req) {
-  const hit = await caches.match(req);
-  if (hit) return hit;
-  const res = await fetch(req);
-  if (res && res.ok) { const c = await caches.open(VERSION); c.put(req, res.clone()); }
-  return res;
-}
-
 self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
+  if (u.pathname.includes('/api/')) return;
   if (u.origin === location.origin) {
-    e.respondWith(r.mode === 'navigate' ? page(r) : /\/(precios\.json|parcelas_geo\.json|app\.js)$/.test(u.pathname) ? netFirst(r) : swr(r));
-  } else if (u.href.startsWith('https://www.gstatic.com/firebasejs/')) {
-    e.respondWith(cacheFirst(r));
+    e.respondWith(r.mode === 'navigate' ? page(r) : /\/(precios\.json|parcelas_geo\.json|app\.js|nube\.js)$/.test(u.pathname) ? netFirst(r) : swr(r));
   } else if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') {
     e.respondWith(swr(r));
   }
-  // Todo lo demás (Firestore, Auth…) va directo a la red, sin tocar.
+  // Todo lo demás (la API) va directo a la red, sin tocar.
 });

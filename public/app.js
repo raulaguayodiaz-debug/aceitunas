@@ -1,9 +1,10 @@
-/* Gestión del Campo · código de la app (v19). Se carga desde index.html */
+/* Gestión del Campo · código de la app (v20). Se carga desde index.html */
 if(typeof firebase==='undefined'){document.getElementById('app').innerHTML='<div class="boot">📡 No se ha podido cargar la app.<br>Conéctate a internet y recarga la página.</div>';throw new Error('Firebase no cargado')}
-const firebaseConfig={apiKey:"AIzaSyC_n6o44Z5Iw0-5hyQNcnwO5wpNVlVAE2k",authDomain:"campanadeaceitunas-992c6.firebaseapp.com",projectId:"campanadeaceitunas-992c6",storageBucket:"campanadeaceitunas-992c6.firebasestorage.app",messagingSenderId:"931559036187",appId:"1:931559036187:web:0d26fcee74e46971fc6fbe"};
+const firebaseConfig=window.FIREBASE_CONFIG||{};
+if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v19 · 25 dic 2026';
+const APP_V='v21 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -227,7 +228,7 @@ async function push(){if(busy){again=true;return}busy=true;dirty=false;
    if(pushed[c.id]!==j){await colRef().doc(c.id).set(JSON.parse(j));pushed[c.id]=j}}
   for(const id of Object.keys(pushed)){if(!ids.has(id)){await colRef().doc(id).delete();delete pushed[id];S.dels=(S.dels||[]).filter(x=>x!==id)}}
   saveKnown();setSync('☁️ Guardado en la nube')}
- catch(e){setSync('⚠️ No se pudo guardar en Firebase ('+(e.code||'error')+'). Sigue guardado en este dispositivo')}
+ catch(e){setSync('⚠️ No se pudo guardar en la nube ('+(e.code||'error')+'). Sigue guardado en este dispositivo')}
  busy=false;if(again){again=false;schedulePush()}}
 function saveKnown(){S.known=Object.keys(pushed);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const pending=()=>S.camps.some((c,i)=>pushed[c.id]!==JSON.stringify({...c,ord:i}));
@@ -238,7 +239,7 @@ async function initSync(){await initSync0()}
 async function initSync0(quiet){if(syncing)return;syncing=true;try{
  if(!quiet)setSync('☁️ Conectando…');
  const snap=await colRef().get();
- if(snap.metadata.fromCache){setSync('⚠️ Sin conexión con Firebase. Datos solo en este dispositivo');return}
+ if(snap.metadata.fromCache){setSync('⚠️ Sin conexión con la nube. Datos solo en este dispositivo');return}
  const cloud=snap.docs.map(d=>JSON.parse(JSON.stringify(d.data()))).sort((a,b)=>(a.ord||0)-(b.ord||0));
  const before=JSON.stringify(S.camps)+S.cur;wasEmpty=!cloud.length;
  if(cloud.length){
@@ -257,15 +258,14 @@ async function initSync0(quiet){if(syncing)return;syncing=true;try{
  if(!quiet||JSON.stringify(S.camps)+S.cur!==before&&!editing())render();
  setSync('☁️ Guardado en la nube');
  if(wasEmpty)await push();else if(pending())schedulePush();
-}catch(e){setSync((e.code==='unavailable'||!navigator.onLine)?'⚠️ Sin conexión con Firebase. Datos solo en este dispositivo':'⚠️ No se pudo conectar con Firebase ('+(e.code||'error')+'). Revisa las reglas de Firestore')}
+}catch(e){setSync((e.code==='unavailable'||!navigator.onLine)?'⚠️ Sin conexión con la nube. Datos solo en este dispositivo':'⚠️ No se pudo conectar con la nube ('+(e.code||'error')+')')}
 finally{syncing=false}}
 let lastSyncAt=0;
 function resync(ev){if(!USER||syncing)return;if(!synced){initSync();return}if(busy||dirty)return;if(!(ev&&ev.type==='online')&&Date.now()-lastSyncAt<60000)return;initSync0(true)}
 function vLogin(){return `<h1>🫒 Campaña de aceituna</h1><div class="card"><h2>Entrar</h2>
  <label>Correo<input type="email" id="lg-e" autocomplete="username"></label>
  <label style="margin-top:8px">Contraseña<input type="password" id="lg-p" autocomplete="current-password" data-enter="login"></label>
- <button class="btn" style="width:100%;margin-top:10px" data-a="login">Entrar</button><div class="mu" id="lg-m" style="margin-top:8px" role="status"></div>
- <button type="button" class="lk-f" style="margin-top:6px" data-a="lgreset">¿Olvidaste la contraseña?</button></div>`}
+ <button class="btn" style="width:100%;margin-top:10px" data-a="login">Entrar</button><div class="mu" id="lg-m" style="margin-top:8px" role="status"></div></div>`}
 const cur=()=>S.camps.find(c=>c.id===S.cur)||S.camps[0];
 
 function seasonStart(){const d=new Date();return d.getMonth()>=7?d.getFullYear():d.getFullYear()-1}
