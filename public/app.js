@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v25 · 29 dic 2026';
+const APP_V='v26 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -342,7 +342,7 @@ function head(){const c=cur();
  <label style="margin:8px 0;display:flex;gap:8px;align-items:center"><input type="checkbox" id="ncc" checked style="width:auto;margin:0"> Copiar pedazos y jornaleros de la campaña actual</label>
  <div class="row"><button class="btn" data-a="savec">Crear campaña</button><button class="btn o" data-a="cancelc">Cancelar</button></div></div>`:''}`}
 
-function nav(){const t=[['res','📊','Resumen'],['kil','🫒','Kilos'],['jor','👷','Jornales'],['abo','🌿','Campo'],['gas','💶','Gastos'],['fue','🚜','Fuera'],['pac','🏛️','PAC']];
+function nav(){const t=[['res','📊','Resumen'],['kil','🫒','Kilos'],['jor','👷','Jornales'],['abo','🌿','Campo'],['gas','💶','Gastos'],['fue','🚜','Mis jornales'],['pac','🏛️','PAC']];
  return `<nav>${t.map(x=>`<button data-a="tab" data-v="${x[0]}" class="${tab===x[0]?'on':''}"><span>${x[1]}</span>${x[2]}</button>`).join('')}</nav>`}
 
 function bars(o,f){const e=Object.entries(o).sort((a,b)=>b[1]-a[1]);if(!e.length)return '<div class="empty">Sin datos todavía</div>';
@@ -764,9 +764,9 @@ function vFue(){const c=cur(),rows=[...c.fuera].sort((a,b)=>a.date<b.date?1:a.da
  const inp=(g,fl,t)=>`<input type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''} ${fl==='who'?'list="pers"':''} data-t="f" data-id="${g.id}" data-f="${fl}" value="${esc(g[fl]||'')}">`;
  const pw={};c.fuera.forEach(f=>pw[f.who||'Sin nombre']=(pw[f.who||'Sin nombre']||0)+1);
  const names=[...new Set(c.fuera.map(f=>f.who).filter(Boolean))];
- return `<div class="stats"><div class="st hl"><span>Jornales fuera</span><b data-calc="fd"></b></div><div class="st"><span>Cobrado</span><b data-calc="fp"></b></div></div>
+ return `<div class="stats"><div class="st hl"><span>Mis jornales</span><b data-calc="fd"></b></div><div class="st"><span>Cobrado</span><b data-calc="fp"></b></div></div>
  <datalist id="pers">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
- <div class="card"><h2>Apuntar jornal fuera</h2><p class="mu" style="margin:0 0 8px">Días que has trabajado para otra persona. Cada registro cuenta como un jornal.</p><div class="g">
+ <div class="card"><h2>Apuntar mi jornal</h2><p class="mu" style="margin:0 0 8px">Días que has trabajado para otra persona. Cada registro cuenta como un jornal.</p><div class="g">
  <label>Fecha<input type="date" id="f-d" value="${lastDate||today()}"></label>
  <label>Con quién<input id="f-w" list="pers" data-enter="addf"></label>
  <label>Importe (€, opcional)<input type="number" step="any" inputmode="decimal" id="f-a" data-enter="addf"></label>
@@ -775,7 +775,7 @@ function vFue(){const c=cur(),rows=[...c.fuera].sort((a,b)=>a.date<b.date?1:a.da
  <div class="card"><h2>Jornales por persona</h2>${bars(pw,v=>v)}</div>
  <div class="card"><h2>Registro</h2>
  ${rows.length?`<div class="tw"><table style="min-width:560px"><thead><tr><th>Fecha</th><th>Con quién</th><th>€</th><th>Nota</th><th></th></tr></thead><tbody>
- ${rows.map(g=>`<tr><td style="min-width:128px">${inp(g,'date','date')}</td><td style="min-width:110px">${inp(g,'who','text')}</td><td style="min-width:76px">${inp(g,'amount','number')}</td><td style="min-width:110px">${inp(g,'note','text')}</td><td><button class="x" data-a="delf" data-id="${g.id}">✕</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Todavía no has apuntado jornales fuera.</div>'}</div>`}
+ ${rows.map(g=>`<tr><td style="min-width:128px">${inp(g,'date','date')}</td><td style="min-width:110px">${inp(g,'who','text')}</td><td style="min-width:76px">${inp(g,'amount','number')}</td><td style="min-width:110px">${inp(g,'note','text')}</td><td><button class="x" data-a="delf" data-id="${g.id}">✕</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Todavía no has apuntado jornales tuyos.</div>'}</div>`}
 
 function render(){if(!authReady){$('#app').innerHTML='<p class="mu" style="padding:20px">Cargando…</p>';return}if(!USER){$('#app').innerHTML=vLogin();return}$('#app').innerHTML=head()+({res:vRes,kil:vKil,jor:vJor,abo:vCampo,gas:vGas,fue:vFue,pac:vPac,cmp:vCmp}[tab])()+nav();paint();setSync(syncMsg);document.querySelectorAll('#app .x:not([aria-label])').forEach(b=>b.setAttribute('aria-label','Borrar'))}
 const val=id=>{const e=document.getElementById(id);return e?e.value:''};
