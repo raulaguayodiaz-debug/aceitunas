@@ -1,6 +1,6 @@
 /* Service worker · Campaña de aceituna
    Sube el número de VERSION cada vez que cambies index.html, para que los móviles se actualicen. */
-const VERSION = 'aceituna-v29';
+const VERSION = 'aceituna-v31';
 const SHELL = ['./', 'index.html', 'app.js', 'nube.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const INDEX = new URL('index.html', self.registration.scope).href;
 

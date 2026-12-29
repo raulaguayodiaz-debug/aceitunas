@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v29 · 29 dic 2026';
+const APP_V='v31 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -519,7 +519,7 @@ function fichHtml(w){
  return `<div class="row" style="margin:8px 0"><button class="btn${ab?' o':''}" data-a="fin" data-id="${id}"${ab?' disabled':''}>🟢 Entrada</button><button class="btn${ab?'':' o'}" data-a="fout" data-id="${id}"${ab?'':' disabled'}>🔴 Salida</button></div>
  ${ab?`<p class="mu" style="margin:0 0 8px">Entrada a las ${ab.e}</p>`:''}
  <details class="tm" data-od="hm${id}"${od('hm'+id)}><summary>✏️ Poner horas a mano</summary><div>
- <div class="g"><label>Día<input type="date" id="hd-${id}" value="${today()}"></label><label>Descanso (min)<input type="number" inputmode="numeric" id="hp-${id}"></label><label>Entrada<input type="time" id="he-${id}"></label><label>Salida<input type="time" id="hs-${id}"></label></div>
+ <div class="g"><label>Día<input type="date" id="hd-${id}" value="${today()}"></label><label>Descanso (min)<input type="number" inputmode="numeric" id="hp-${id}"></label><label>Entrada<input type="time" id="he-${id}"></label><label>Salida<input type="time" id="hs-${id}"></label><label>Pedazo<select id="hpd-${id}">${parcelOpts(cur(),lastParcel,'Sin pedazo')}</select></label></div>
  <button class="btn" style="width:100%;margin-top:8px" data-a="addhm" data-id="${id}">Guardar horas</button></div></details>
  <details class="tm" data-od="fi${id}"${od('fi'+id)}><summary>🕒 Fichajes (${l.length}) y datos para la gestoría</summary><div>
  <div class="g"><label>DNI / NIE<input data-t="w" data-id="${id}" data-f="dni" maxlength="15" value="${esc(w.dni||'')}"></label><label>Nº Seguridad Social<input data-t="w" data-id="${id}" data-f="naf" maxlength="20" value="${esc(w.naf||'')}"></label></div>
@@ -555,20 +555,28 @@ function firmar(c,w,mes){
 const fichCard=()=>{const c=cur(),mes=mesSel();return `<div class="card"><h2>📄 PDF para la gestoría</h2><label>Mes<input type="month" id="fi-mes" value="${mes}"></label>
  ${c.workers.map(w=>`<div class="kv"><span>${esc(w.name)}${firmaOk(w,mes)?' · ✅ firmado':(w.firmas||{})[mes]?' · ⚠️ cambió, firmar de nuevo':''}</span><button class="btn o" data-a="firmar" data-id="${w.id}">✍️ Firmar</button></div>`).join('')}
  <button class="btn" style="width:100%;margin-top:8px" data-a="pdffi">Descargar registro de jornada</button></div>`};
-function pdfFichajes(c,mes){
+function preguntarPdf(c,mes){
+ const con=c.workers.filter(w=>delMes(w,mes).length);
+ if(!con.length){showBar('No hay jornales ni fichajes en ese mes','Vale',()=>{},6000);return}
+ const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+ o.innerHTML=`<div class="card" style="width:100%;max-width:360px;max-height:80vh;overflow:auto;margin:0"><h2>¿Qué trabajador quieres exportar?</h2>${con.map(w=>`<button class="btn" style="width:100%;margin-bottom:8px" data-w="${w.id}">${esc(w.name)}</button>`).join('')}${con.length>1?'<button class="btn o" style="width:100%;margin-bottom:8px" data-w="*">Todos</button>':''}<button class="btn o" style="width:100%" data-w="">Cancelar</button></div>`;
+ o.onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;o.remove();if(b.dataset.w)pdfFichajes(c,mes,b.dataset.w)};
+ document.body.appendChild(o);
+}
+function pdfFichajes(c,mes,quien){
  const b=[],[an,me]=mes.split('-');let n=0;
- for(const w of c.workers){
+ for(const w of c.workers.filter(w=>quien==='*'||w.id===quien)){
   const fs=(w.fich||[]).filter(f=>f.date.startsWith(mes)),dias=w.days.filter(d=>d.startsWith(mes)&&!fs.some(f=>f.date===d));
   if(!fs.length&&!dias.length)continue;
   if(n++)b.push(['\f']);
-  b.push(['Registro de jornada - '+me+'/'+an,16,1],['Empresa o titular: '+(c.titular||'(sin anotar)')],['Explotación: '+(c.finca||'(sin anotar)')],['Trabajador: '+w.name,11,1,8],['DNI/NIE: '+(w.dni||'(sin anotar)')],['Nº de la Seguridad Social: '+(w.naf||'(sin anotar)')],[['Fecha','Entrada','Salida','Descanso','Horas'],10,1,10]);
+  b.push(['Registro de jornada - '+me+'/'+an,16,1],['Empresa o titular: '+(c.titular||'(sin anotar)')],['Explotación: '+([...new Set([...fs.map(f=>f.date),...dias].map(d=>(w.dp||{})[d]).filter(Boolean))].join(', ')||c.finca||'(sin anotar)')],['Trabajador: '+w.name,11,1,8],['DNI/NIE: '+(w.dni||'(sin anotar)')],['Nº de la Seguridad Social: '+(w.naf||'(sin anotar)')],[['Fecha','Entrada','Salida','Descanso','Horas','Pedazo'],10,1,10]);
   let tot=0;
-  [...fs,...dias.map(d=>({date:d}))].sort((x,y)=>(x.date+(x.e||'')).localeCompare(y.date+(y.e||''))).forEach(f=>{const m=mins(f);tot+=m;b.push([[fLarga(f.date),f.e||'-',f.s||'-',f.p?f.p+' min':'-',f.e&&f.s?hm(m):(f.e?'sin salida':'sin fichaje')]])});
+  [...fs,...dias.map(d=>({date:d}))].sort((x,y)=>(x.date+(x.e||'')).localeCompare(y.date+(y.e||''))).forEach(f=>{const m=mins(f);tot+=m;b.push([[fLarga(f.date),f.e||'-',f.s||'-',f.p?f.p+' min':'-',f.e&&f.s?hm(m):(f.e?'sin salida':'sin fichaje'),String((w.dp||{})[f.date]||'-').slice(0,24)]])});
   b.push([`Días: ${new Set([...fs.map(f=>f.date),...dias]).size} - Total de horas fichadas: ${hm(tot)}`,11,1,10],['Firma del trabajador:'+(firmaOk(w,mes)?' (firmado en el móvil el '+firmaOk(w,mes).t+')':''),10,0,20]);
   b.push(firmaOk(w,mes)?[{trazos:firmaOk(w,mes).l}]:['',10,0,60],['Firma del titular:',10,0,20]);
  }
  if(!n)return false;
- bajarPdf(hacerPdf(b,'Generado el '+fLarga(today())+' · Gestión del Campo'),'jornada_'+mes+'.pdf');return true;
+ bajarPdf(hacerPdf(b,'Generado el '+fLarga(today())+' · Gestión del Campo'),'jornada_'+mes+(quien==='*'?'':'_'+(c.workers.find(w=>w.id===quien)||{name:''}).name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\W+/g,'-'))+'.pdf');return true;
 }
 function bajarPdf(bytes,nombre){const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),el=document.createElement('a');el.href=url;el.download=nombre;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 function workerCard(c,w){const id=w.id,dp=w.dp||{},pg=w.pagos||[];
@@ -652,7 +660,7 @@ function hacerPdf(bloques,pie){
  for(const [txt,size=10,bold=0,gap=0] of bloques){
   if(txt&&txt.trazos){if(y<M+90){pags.push([]);y=H-M}const yt=y;y-=80;pags[pags.length-1].push('q 1 w 1 J 1 j '+txt.trazos.filter(t=>t.length>1).map(t=>{let p='';for(let i=0;i<t.length;i+=2)p+=`${(M+t[i]/2).toFixed(1)} ${(yt-t[i+1]/2).toFixed(1)} ${i?'l':'m'} `;if(t.length===2)p+=`${(M+t[0]/2).toFixed(1)} ${(yt-t[1]/2).toFixed(1)} l `;return p+'S '}).join('')+'Q');continue}
   if(txt==='\f'){pags.push([]);y=H-M;continue}
-  if(Array.isArray(txt)){y-=gap;if(y<M+40){pags.push([]);y=H-M}y-=size*1.5;txt.forEach((t,i)=>pags[pags.length-1].push(`BT /F${bold?2:1} ${size} Tf ${M+[0,100,180,260,350][i]} ${y.toFixed(1)} Td (${lit(t)}) Tj ET`));continue}
+  if(Array.isArray(txt)){y-=gap;if(y<M+40){pags.push([]);y=H-M}y-=size*1.5;txt.forEach((t,i)=>pags[pags.length-1].push(`BT /F${bold?2:1} ${size} Tf ${M+[0,75,135,195,265,355][i]} ${y.toFixed(1)} Td (${lit(t)}) Tj ET`));continue}
   const max=Math.floor((W-2*M)/(size*(bold?.57:.52))),lin=[];let l='';
   for(let w of lat(txt).split(' ')){while(w.length>max){if(l){lin.push(l);l=''}lin.push(w.slice(0,max));w=w.slice(max)}
    if((l+' '+w).trim().length>max){lin.push(l);l=w}else l=(l?l+' ':'')+w}
@@ -911,13 +919,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='fin'||a==='fout'||a==='addfi'||a==='delfi'){const w=c.workers.find(x=>x.id===id);if(!w)return;w.fich=w.fich||[];const hoy=today();
   if(a==='delfi')w.fich=w.fich.filter(f=>f.id!==b.dataset.r);
   else if(a==='fout'){const f=w.fich.find(f=>f.date===hoy&&f.e&&!f.s);if(f)f.s=ahora()}
-  else{w.fich.push({id:uid(),date:hoy,e:a==='fin'?ahora():'',s:'',p:0});if(a==='fin'&&!w.days.includes(hoy))w.days.push(hoy)}
+  else{w.fich.push({id:uid(),date:hoy,e:a==='fin'?ahora():'',s:'',p:0});const pp=val('dp-'+id);if(pp){w.dp=w.dp||{};w.dp[hoy]=pp;lastParcel=pp}if(a==='fin'&&!w.days.includes(hoy))w.days.push(hoy)}
   save();render();return}
  if(a==='addhm'){const w=c.workers.find(x=>x.id===id);if(!w)return;const d=val('hd-'+id),e=val('he-'+id),sal=val('hs-'+id);if(!d||!e){showBar('Pon al menos el día y la hora de entrada','Vale',()=>{},5000);return}
   w.fich=w.fich||[];const abierto=w.fich.find(f=>f.date===d&&!f.s),dat={date:d,e,s:sal,p:Math.max(0,num(val('hp-'+id)))};
-  if(abierto)Object.assign(abierto,dat);else w.fich.push({id:uid(),...dat});if(!w.days.includes(d))w.days.push(d);save();render();showBar('Horas guardadas del '+fLarga(d),'Vale',()=>{},4000);return}
+  if(abierto)Object.assign(abierto,dat);else w.fich.push({id:uid(),...dat});if(!w.days.includes(d))w.days.push(d);const pp=val('hpd-'+id);if(pp){w.dp=w.dp||{};w.dp[d]=pp;lastParcel=pp}save();render();showBar('Horas guardadas del '+fLarga(d),'Vale',()=>{},4000);return}
  if(a==='firmar'){const w=c.workers.find(x=>x.id===id);if(w)firmar(c,w,mesSel());return}
- if(a==='pdffi'){if(!pdfFichajes(c,val('fi-mes')||today().slice(0,7)))showBar('No hay jornales ni fichajes en ese mes','Vale',()=>{},6000);return}
+ if(a==='pdffi'){preguntarPdf(c,val('fi-mes')||today().slice(0,7));return}
  if(a==='addd'){const w=c.workers.find(x=>x.id===id),d=val('d-'+id)||today(),pp=val('dp-'+id);lastDate=d;lastParcel=pp;if(!w.days.includes(d))w.days.push(d);w.dp=w.dp||{};if(pp)w.dp[d]=pp;else delete w.dp[d];save();render();return}
  if(a==='addpg'){const w=c.workers.find(x=>x.id===id),am=num(val('pa-'+id));if(!w)return;if(!(am>0)){focusId('pa-'+id);return}
   w.pagos=w.pagos||[];w.pagos.push({id:uid(),date:val('pf-'+id)||today(),amount:am});save();render();return}
