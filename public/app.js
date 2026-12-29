@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v21 · 29 dic 2026';
+const APP_V='v23 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -13,17 +13,17 @@ const sn=v=>{const x=typeof v==='number'?v:parseFloat(String(v==null?'':v).repla
 const sd=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v))?String(v):'';
 const ss=(v,m)=>String(v==null?'':v).replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,m||300);
 const pnm=v=>{const x=ss(v,60).trim();return BAD_KEY.test(x)?x+'_':x};
-const NUMK=new Set(['kg','rend','amount','price','jornal','sacos','precio','olivos','ingOver','pVE','pV','pL','ps','sup','ha','anyo','cant']);
+const NUMK=new Set(['kg','rend','amount','price','jornal','ssdia','sacos','precio','olivos','ingOver','pVE','pV','pL','ps','sup','ha','anyo','cant']);
 const arr=v=>Array.isArray(v)?v.slice(0,5000):[];
 function cleanRec(r){const o={};if(!r||typeof r!=='object'||Array.isArray(r))return {id:uid()};
  for(const k of Object.keys(r)){if(!/^[A-Za-z]\w{0,30}$/.test(k)||BAD_KEY.test(k))continue;const v=r[k];
   o[k]=k==='id'?sid(v):(k==='date'||k==='anot')?sd(v):k==='parcel'?pnm(v):NUMK.has(k)?sn(v):typeof v==='string'?ss(v):typeof v==='boolean'?v:typeof v==='number'?(Number.isFinite(v)?v:0):''}
  if(!o.id)o.id=uid();return o}
-const CAMP_KEYS=['id','name','price','jornal','pVE','pV','pL','ingOver','autoP','parcels','olivos','pdata','workers','kilos','gastos','abonos','fuera','pac','tratas','ord','upd'];
+const CAMP_KEYS=['id','name','price','jornal','ssdia','pVE','pV','pL','ingOver','autoP','parcels','olivos','pdata','workers','kilos','gastos','abonos','fuera','pac','tratas','ord','upd'];
 function clean(c){if(!c||typeof c!=='object')return c;
  for(const k of Object.keys(c))if(!CAMP_KEYS.includes(k))delete c[k];
  c.id=sid(c.id);c.name=ss(c.name,80);
- for(const k of ['price','jornal','pVE','pV','pL','ingOver','ord','upd'])if(k in c)c[k]=sn(c[k]);
+ for(const k of ['price','jornal','ssdia','pVE','pV','pL','ingOver','ord','upd'])if(k in c)c[k]=sn(c[k]);
  if('autoP' in c&&typeof c.autoP!=='boolean')delete c.autoP;
  c.parcels=[...new Set(arr(c.parcels).map(pnm).filter(Boolean))];
  if(c.olivos&&typeof c.olivos==='object'){const o={};for(const k of Object.keys(c.olivos)){const p=pnm(k);if(p)o[p]=sn(c.olivos[k])}c.olivos=o}else delete c.olivos;
@@ -32,7 +32,7 @@ function clean(c){if(!c||typeof c!=='object')return c;
  c.pdata=pd;
  c.workers=arr(c.workers).map(w=>{w=w&&typeof w==='object'?w:{};const dp={};
   if(w.dp&&typeof w.dp==='object')for(const d of Object.keys(w.dp)){const dd=sd(d),p=pnm(w.dp[d]);if(dd&&p)dp[dd]=p}
-  return{id:sid(w.id),name:ss(w.name,60),days:[...new Set(arr(w.days).map(sd).filter(Boolean))],dp,pagos:arr(w.pagos).map(x=>{x=cleanRec(x);return{id:sid(x.id),date:x.date||'',amount:sn(x.amount)}})}});
+  return{id:sid(w.id),name:ss(w.name,60),ss:w.ss===true,days:[...new Set(arr(w.days).map(sd).filter(Boolean))],dp,pagos:arr(w.pagos).map(x=>{x=cleanRec(x);return{id:sid(x.id),date:x.date||'',amount:sn(x.amount)}})}});
  for(const k of ['kilos','gastos','abonos','fuera','pac','tratas'])c[k]=arr(c[k]).map(cleanRec);
  return c}
 function cleanS(){S.camps=arr(S.camps).filter(x=>x&&typeof x==='object').slice(0,60);
@@ -193,7 +193,7 @@ function geoIntro(){const n=GEO?Object.keys(GEO.parcelas).length:0,fe=GEO&&GEO.g
  <p class="mu" style="margin:0 0 8px">${GEO?`Hay datos automáticos de ${n} pedazo${n===1?'':'s'}. Puedes corregir a mano los del SIGPAC en cada ficha.`:'Todavía no hay datos automáticos. Los reúne un programa en GitHub (mira la guía PARCELAS.md) y la app los lee solos. Mientras tanto puedes escribir a mano los datos del SIGPAC en cada pedazo.'}</p>
  <p style="margin:8px 0 0;font-size:13.5px" class="mu"><b>Fuentes.</b> SIGPAC (FEGA, Ministerio de Agricultura): superficie, uso, pendiente y coeficiente de regadío. SoilGrids 2.0 (ISRIC, CC BY 4.0): suelo a 250 m. CHELSA v2.1 (CC0): lluvia media 1981-2010 a 1 km. ERA5-Land (Copernicus Climate Change Service), servido por Open-Meteo.com (CC BY 4.0): temperaturas de los últimos 10 años en celdas de unos 9 km. Ministerio para la Transición Ecológica: demarcación hidrográfica.</p>
  <p style="margin:8px 0 0;font-size:13.5px" class="mu"><b>Límites.</b> El suelo y el clima salen de mapas de baja resolución: en sierras la temperatura real de una parcela puede ser más fría o más cálida que la de su celda. La aptitud de cultivos aplica reglas generales y no tiene en cuenta la profundidad del suelo, el agua disponible ni las variedades. Los márgenes son aproximaciones con datos públicos y no incluyen la inversión de plantar.</p></div></details>`}
-const NUMF=['kg','rend','amount','price','jornal','sacos','precio','olivos','ingOver','pVE','pV','pL','ps','sup','ha','anyo','cant'];
+const NUMF=['kg','rend','amount','price','jornal','ssdia','sacos','precio','olivos','ingOver','pVE','pV','pL','ps','sup','ha','anyo','cant'];
 const $=s=>document.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -209,7 +209,7 @@ let S,tab='res',armed=null,adding=false,lastDate='',lastParcel='';
 function newCamp(name,from){return{id:uid(),name,price:3.56,pVE:PRECIOS.r[0][1],pV:PRECIOS.r[1][1],pL:PRECIOS.r[2][1],jornal:0,
  parcels:from?[...from.parcels]:['Laguna','Cabaña','Habanero','Lagunillas'],
  olivos:from?{...from.olivos}:{Laguna:65,Cabaña:95,Habanero:190,Lagunillas:170},
- workers:(from?from.workers.map(w=>w.name):[]).map(n=>({id:uid(),name:n,days:[]})),
+ workers:(from?from.workers:[]).map(w=>({id:uid(),name:w.name,ss:!!w.ss,days:[]})),
  kilos:[],gastos:[],abonos:[],fuera:[],pac:[],tratas:[],pdata:from?JSON.parse(JSON.stringify(from.pdata||{})):{}}}
 function norm(c){clean(c);c.pac=c.pac||[];(c.workers||[]).forEach(w=>{w.days=(w.days||[]).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d));w.dp=w.dp||{};w.pagos=w.pagos||[]});if(c.autoP===undefined&&!/^h\d/.test(c.id)&&isPast(c))c.autoP=false;if(autoOn(c)){c.pVE=PRECIOS.r[0][1];c.pV=PRECIOS.r[1][1];c.pL=PRECIOS.r[2][1]}(c.kilos||[]).forEach(k=>{if(k.tipo==='Mezcla')k.tipo='Revuelta'});c.abonos=c.abonos||[];c.fuera=c.fuera||[];c.tratas=c.tratas||[];c.pdata=c.pdata||{};if(!c.olivos){c.olivos={};const d={Laguna:65,Cabaña:95,Habanero:190,Lagunillas:170};c.parcels.forEach(p=>{if(d[p])c.olivos[p]=d[p]})}}
 function load(){load0()}
@@ -272,10 +272,16 @@ function seasonStart(){const d=new Date();return d.getMonth()>=7?d.getFullYear()
 function isPast(c){const m=/(\d{2})\/(\d{2})/.exec(c.name||'');return !!m&&2000+(+m[1])<seasonStart()}
 function autoOn(c){return c.autoP===undefined?(!/^h\d/.test(c.id)&&!isPast(c)):c.autoP}
 function priceOf(c,t){const f=t==='Vuelo'?'pVE':t==='Revuelta'?'pV':t==='Suelo'?'pL':'';if(!f)return c.price;const v=autoOn(c)?PRECIOS.r[{pVE:0,pV:1,pL:2}[f]][1]:c[f];return v>0?v:c.price}
+// Cuota por jornada según el año de cada día; si se escribe un importe en Ajustes, manda ese.
+const CUOTAS={2026:14.54};
+const ssDia=(c,d)=>{if(c.ssdia>0)return c.ssdia;const a=+String(d||today()).slice(0,4),k=Object.keys(CUOTAS).map(Number).sort((x,y)=>x-y);return CUOTAS[k.filter(y=>y<=a).pop()||k[0]]};
+const ssSum=(c,w)=>w.ss?sum(w.days,d=>ssDia(c,d)):0;
+fetch('cuotas.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(j=>{let n=0;for(const [a,v] of Object.entries(j))if(v>8&&v<30&&CUOTAS[a]!==v){CUOTAS[a]=v;n=1}if(n)paint()}).catch(()=>{});
 function calc(c){const kg=sum(c.kilos,k=>k.kg),wr=c.kilos.filter(k=>k.rend>0),wk=sum(wr,k=>k.kg);
  const rend=wk?sum(wr,k=>k.kg*k.rend)/wk:0,litros=kg*rend/100,ing=c.ingOver>0?c.ingOver:sum(c.kilos,k=>k.kg*(k.rend>0?k.rend:rend)/100*priceOf(c,k.tipo));
- const dias=sum(c.workers,w=>w.days.length),jor=dias*c.jornal,gas=sum(c.gastos,g=>g.amount)+sum(c.abonos||[],g=>g.amount)+sum(c.tratas||[],t=>t.amount)+jor;
- const pac=sum(c.pac||[],p=>p.amount);return{kg,rend,litros,ing,pac,dias,jor,gas,ben:ing+pac-gas,clit:litros>0?gas/litros:0,ckg:kg>0?gas/kg:0,pmin:litros>0?Math.max(0,(gas-pac)/litros):0,pmed:litros>0?ing/litros:0,kjor:dias>0?kg/dias:0}}
+ const seg=sum(c.workers,w=>ssSum(c,w));
+ const dias=sum(c.workers,w=>w.days.length),jor=dias*c.jornal,gas=sum(c.gastos,g=>g.amount)+sum(c.abonos||[],g=>g.amount)+sum(c.tratas||[],t=>t.amount)+jor+seg;
+ const pac=sum(c.pac||[],p=>p.amount);return{kg,rend,litros,ing,pac,dias,jor,seg,gas,ben:ing+pac-gas,clit:litros>0?gas/litros:0,ckg:kg>0?gas/kg:0,pmin:litros>0?Math.max(0,(gas-pac)/litros):0,pmed:litros>0?ing/litros:0,kjor:dias>0?kg/dias:0}}
 function calcMap(){const c=cur(),r=calc(c),m={};
  m.kg=fm(r.kg)+' kg';m.rend=r.rend?fm(r.rend)+' %':'—';m.litros=fm(r.litros)+' L';m.ing=eur(r.ing);
  m.gas=eur(r.gas);m.ben=eur(r.ben);
@@ -305,7 +311,7 @@ function calcMap(){const c=cur(),r=calc(c),m={};
  m.tkg=fm(r.kg);m.pacT=eur(r.pac);m.tab=eur(sum(c.abonos,a=>a.amount));m.tsac=fm(sum(c.abonos,a=>a.sacos));c.abonos.forEach(a=>m['ol:'+a.id]=fm(c.olivos[a.parcel]||0));m.fd=String(c.fuera.length);m.fp=eur(sum(c.fuera,f=>f.amount));m.tlit=fm(sum(c.kilos,k=>k.kg*k.rend/100));m.gall=eur(r.gas);
  c.kilos.forEach(k=>m['lit:'+k.id]=k.rend?fm(k.kg*k.rend/100):'—');
  let tpg=0,tpe=0;
- c.workers.forEach(w=>{m['wd:'+w.id]=String(w.days.length);m['wc:'+w.id]=c.jornal?eur(w.days.length*c.jornal):'';
+ c.workers.forEach(w=>{m['wd:'+w.id]=String(w.days.length);m['wc:'+w.id]=(c.jornal?eur(w.days.length*c.jornal):'')+(w.ss?' · SS '+eur(ssSum(c,w)):'');
   const pg=sum(w.pagos||[],x=>x.amount),pen=w.days.length*c.jornal-pg;tpg+=pg;if(c.jornal&&pen>0)tpe+=pen;
   m['wpag:'+w.id]=eur(pg);m['wpen:'+w.id]=!c.jornal?'—':Math.abs(pen)<0.005?'✅ Al día':pen>0?eur(pen):eur(-pen)+' pagado de más'});
  m.tpag=eur(tpg);m.tpen=c.jornal?eur(tpe):'—';
@@ -387,7 +393,7 @@ function fcCard(c,r){const fc=forecast(c,r);
  <p class="mu" style="margin:8px 0 0">Beneficio = litros × precio simulado + PAC − gastos previstos (<span data-calc="fgas"></span>, lo mayor entre los de ahora y la media de campañas anteriores). Es orientativo: el olivar da más un año que otro.</p></div></details>`}
 function vRes(){const c=cur(),r=calc(c);
  const pk={};c.kilos.forEach(k=>{const p=k.parcel||'Sin pedazo';pk[p]=(pk[p]||0)+k.kg});
- const gc={};c.gastos.forEach(g=>gc[g.cat]=(gc[g.cat]||0)+g.amount);if(r.jor)gc['Jornales']=r.jor;const ab=sum(c.abonos,a=>a.amount);if(ab)gc['Abono']=(gc['Abono']||0)+ab;const trc=sum(c.tratas||[],t=>t.amount);if(trc)gc['Tratamientos']=(gc['Tratamientos']||0)+trc;
+ const gc={};c.gastos.forEach(g=>gc[g.cat]=(gc[g.cat]||0)+g.amount);if(r.jor)gc['Jornales']=r.jor;if(r.seg)gc['Seguridad Social']=(gc['Seguridad Social']||0)+r.seg;const ab=sum(c.abonos,a=>a.amount);if(ab)gc['Abono']=(gc['Abono']||0)+ab;const trc=sum(c.tratas||[],t=>t.amount);if(trc)gc['Tratamientos']=(gc['Tratamientos']||0)+trc;
  const st=(l,k,h)=>`<div class="st${h?' hl':''}"><span>${l}</span><b data-calc="${k}"></b></div>`;
  return `<div class="stats">${st('Kilos recogidos','kg')}${st('Rendimiento medio','rend')}${st('Litros de aceite','litros')}${st('Ingresos por kilos','ing')}${st('Ingresos PAC','pacT')}${st('Gastos','gas')}<div class="st hl" style="grid-column:1/-1"><span>Beneficio (ingresos + PAC − gastos)</span><b data-calc="ben"></b></div></div>
  <div class="card"><h2>Precio del aceite en origen · Jaén</h2>
@@ -404,7 +410,7 @@ function vRes(){const c=cur(),r=calc(c);
  <details class="card" id="setd"${setOpen?' open':''}><summary>⚙️ Ajustes de la campaña</summary><div style="margin-top:12px">
  <label>Nombre<input data-t="c" data-f="name" value="${esc(c.name)}"></label>
  <div class="g" style="margin-top:8px"><label>Precio general (€/litro)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="price" value="${c.price}"></label>
- <label>Precio por jornal (€)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="jornal" value="${c.jornal}"></label></div>
+ <label>Precio por jornal (€)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="jornal" value="${c.jornal}"></label><label>Seguridad Social por jornal (€)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="ssdia" value="${c.ssdia>0?c.ssdia:''}" placeholder="Automático (${f2(ssDia(c))})"></label></div>
  <label style="display:flex;gap:8px;align-items:center;margin:4px 0 10px;font-size:14px;color:var(--ink)"><input type="checkbox" id="autoP"${autoOn(c)?' checked':''} style="width:auto;margin:0"> Aplicar automáticamente los precios vigentes</label>
  <div class="g"><label>Virgen extra · vuelo (€/L)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="pVE" value="${autoOn(c)?PRECIOS.r[0][1]:c.pVE||''}"${autoOn(c)?' readonly':''}></label><label>Virgen · revuelta (€/L)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="pV" value="${autoOn(c)?PRECIOS.r[1][1]:c.pV||''}"${autoOn(c)?' readonly':''}></label><label>Lampante · suelo (€/L)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="pL" value="${autoOn(c)?PRECIOS.r[2][1]:c.pL||''}"${autoOn(c)?' readonly':''}></label></div>
  <p class="mu" style="margin:0 0 10px">Ingresos: vuelo con el precio del virgen extra, revuelta con el del virgen y suelo con el del lampante. Si una entrada no tiene tipo o el precio está vacío, se usa el precio general.</p>
@@ -484,7 +490,7 @@ function parcelProfit(c){const r=calc(c);ens(c);
   dj=jp[p]||0;return{p,kg,lit,ing,dir,dj,ha:p?((c.pdata[p]||{}).ha||0):0}});
  const tkg=sum(rows,x=>x.kg);
  rows.forEach(x=>{x.jor=(x.dj+(tkg>0?sinAsig*x.kg/tkg:0))*c.jornal;x.ben=x.ing-x.dir-x.jor;x.kgj=x.dj>0?x.kg/x.dj:0});
- const gen=sum(c.gastos.filter(g=>!g.parcel),g=>g.amount)+sum(c.abonos.filter(a=>!a.parcel),a=>a.amount)+sum(c.tratas.filter(t=>!t.parcel),t=>t.amount);
+ const gen=sum(c.gastos.filter(g=>!g.parcel),g=>g.amount)+sum(c.abonos.filter(a=>!a.parcel),a=>a.amount)+sum(c.tratas.filter(t=>!t.parcel),t=>t.amount)+r.seg;
  return{rows:rows.filter(x=>x.kg>0||x.dir>0||x.dj>0),gen,genJor:r.jor-sum(rows,x=>x.jor),pac:r.pac,r}}
 function profCard(c){const pp=parcelProfit(c),rows=pp.rows;
  if(!rows.length)return '';
@@ -504,6 +510,7 @@ function workerCard(c,w){const id=w.id,dp=w.dp||{},pg=w.pagos||[];
  return `<div class="card"><div class="row"><input data-t="w" data-id="${id}" data-f="name" value="${esc(w.name)}" style="font-weight:700;margin:0">
  <button class="x${armed==='w'+id?' arm':''}" data-a="delw" data-id="${id}">${armed==='w'+id?'¿Seguro?':'✕'}</button></div>
  <div class="big"><b data-calc="wd:${id}"></b> jornales <span data-calc="wc:${id}"></span></div>
+ <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" data-ss="${id}"${w.ss?' checked':''} style="width:auto;margin:0"> Sumar Seguridad Social a gastos</label>
  <div class="kv"><span>Pagado</span><b data-calc="wpag:${id}"></b></div>
  <div class="kv"><span>Pendiente de pagar</span><b data-calc="wpen:${id}"></b></div>
  <details class="tm"><summary>💶 Registrar un pago</summary><div>
@@ -522,7 +529,7 @@ function vJor(){const c=cur();
 
 function vGas(){const c=cur(),rows=[...c.gastos].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  const inp=(g,fl,t)=>`<input type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''} data-t="g" data-id="${g.id}" data-f="${fl}" value="${esc(g[fl]||'')}">`;
- return `<div class="stats"><div class="st hl" style="grid-column:1/-1"><span>Total gastos (incluye abono${c.jornal?', jornales':''} y tratamientos)</span><b data-calc="gall"></b></div></div>
+ return `<div class="stats"><div class="st hl" style="grid-column:1/-1"><span>Total gastos (incluye abono${c.jornal?', jornales':''}, Seguridad Social y tratamientos)</span><b data-calc="gall"></b></div></div>
  <div class="card"><h2>Añadir gasto</h2><div class="g">
  <label>Fecha<input type="date" id="g-d" value="${lastDate||today()}"></label>
  <label>Concepto<select id="g-c">${opts(CATS,'')}</select></label>
@@ -803,6 +810,7 @@ document.addEventListener('change',e=>{const t=e.target,c=cur();
  if(t.id==='camp'){S.cur=t.value;simP=null;showAllRows={};save(true);render();return}
  if(t.id==='pin-m'){const o=pinGet();if(o){o.m=+t.value||0;pinPut(o)}return}
  if(t.id==='bk-f'){const f=t.files&&t.files[0];if(!f)return;if(f.size>5e6){$('#msg').textContent='Ese archivo es demasiado grande para ser una copia.';return}const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||!Array.isArray(o.camps)||!o.camps.length)throw 0;const ok=S.known,od=S.dels;S=o;cleanS();S.known=ok;S.dels=od;S.camps.forEach(x=>{norm(x);x.upd=Date.now()});if(!S.camps.some(x=>x.id===S.cur))S.cur=S.camps[0].id;save();render();$('#msg').textContent='Copia cargada correctamente.'}catch(err){$('#msg').textContent='No he podido leer ese archivo. Revisa que sea una copia válida.'}};r.readAsText(f);return}
+ if(t.dataset.ss){const w=c.workers.find(x=>x.id===t.dataset.ss);if(w){w.ss=t.checked;save();render()}return}
  if(t.id==='autoP'){c.autoP=t.checked;if(!c.autoP)PRECIOS.r.forEach(p=>{if(!(c[p[3]]>0))c[p[3]]=p[1]});save();render();return}
  if(t.dataset.t==='ol'){c.olivos[t.dataset.p]=num(t.value);save();paint();return}
  if(t.id==='b-p'){const w=document.getElementById('b-olw');if(w)w.innerHTML=olHtml();updOl();return}

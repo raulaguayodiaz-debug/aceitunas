@@ -1,6 +1,6 @@
 /* Service worker · Campaña de aceituna
    Sube el número de VERSION cada vez que cambies index.html, para que los móviles se actualicen. */
-const VERSION = 'aceituna-v21';
+const VERSION = 'aceituna-v23';
 const SHELL = ['./', 'index.html', 'app.js', 'nube.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const INDEX = new URL('index.html', self.registration.scope).href;
 
@@ -59,7 +59,7 @@ self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
-  if (u.pathname.includes('/api/')) return;
+  if (u.pathname.includes('/api/') || u.pathname.endsWith('/cuotas.json')) return;
   if (u.origin === location.origin) {
     e.respondWith(r.mode === 'navigate' ? page(r) : /\/(precios\.json|parcelas_geo\.json|app\.js|nube\.js)$/.test(u.pathname) ? netFirst(r) : swr(r));
   } else if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') {
