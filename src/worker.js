@@ -133,11 +133,66 @@ async function leerPrecios() {
   return res;
 }
 
+
+// Notas semanales de ASAJA Jaén en AgroCLM: texto corrido, primero España y después Jaén.
+function parseAsaja(html, publicado) {
+  const t = toText(html).replace(/\s+/g, ' ');
+  const ini = /del (\d{1,2})(?: de ([a-z]+))? al (\d{1,2}) de ([a-z]+)(?: de \d{4})?\s*,[^.]{0,40}precio en origen/i.exec(t);
+  const mes = ini && MESES[ini[4].toLowerCase()];
+  if (!mes) return null;
+  const pub = new Date(publicado);
+  const anio = pub.getUTCFullYear() - (mes === 12 && pub.getUTCMonth() === 0 ? 1 : 0);
+  const fecha = `${anio}-${String(mes).padStart(2, '0')}-${ini[3].padStart(2, '0')}`;
+  const [esp, jaen = ''] = t.slice(ini.index, ini.index + 900).split(/caso del aceite de Ja[eé]n/i);
+  const leer = s => {
+    const f = re => { const m = re.exec(s); return m ? num(m[1]) : null; };
+    return { pVE: f(/virgen extra\D{0,30}?(\d,\d+)/i), pV: f(/virgen(?! extra)\D{0,30}?(\d,\d+)/i), pL: f(/lampante\D{0,30}?(\d,\d+)/i) };
+  };
+  const corto = s => s.slice(0, 3).toLowerCase();
+  const txt = (ini[2] ? `${ini[1]} ${corto(ini[2])}-` : `${ini[1]}-`) + `${ini[3]} ${corto(ini[4])} ${anio}`;
+  const semana = pick({ semana_esp: leer(esp), semana_jaen: leer(jaen.split(/En este caso/i)[0]) }, 'semana');
+  return semana && { fecha, txt, semana };
+}
+
+async function leerAsaja() {
+  const q = encodeURIComponent('PoolRed ASAJA Jaén');
+  const vias = [
+    async () => (await get(`${BASE}/wp-json/wp/v2/posts?search=${q}&per_page=8&orderby=date&order=desc&_fields=link,title,date,content`, true))
+      .map(p => ({ title: decode(p.title.rendered), link: p.link, date: p.date, html: p.content && p.content.rendered })),
+    async () => rss(await get(`${BASE}/?s=${q}&feed=rss2`)),
+    async () => rss(await get(`${BASE}/categoria/agricultura/olivar/feed/`))
+  ];
+  for (const via of vias) {
+    try {
+      const c = (await via()).filter(x => /aceite/i.test(x.title)).sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+      for (const x of c.slice(0, 6)) {
+        const r = parseAsaja(x.html || await get(x.link), x.date);
+        const edad = r && (Date.now() - Date.parse(r.fecha + 'T12:00:00Z')) / 864e5;
+        if (r && edad > -2 && edad <= 30 && (r.semana.pVE || r.semana.pV || r.semana.pL)) return { ...r, url: x.link };
+      }
+    } catch (e) { console.warn('aviso:', e.message); }
+  }
+  return null;
+}
+
+// Se queda con la fuente más reciente; si le falta una calidad, la completa con la otra.
+async function leerMasReciente(prev) {
+  let coag = null, error = null;
+  try { coag = await leerPrecios(); } catch (e) { error = e; }
+  const a = await leerAsaja();
+  if (!a || (coag && coag.fecha >= a.fecha)) { if (coag) return coag; throw error; }
+  const base = coag || prev, semana = { txt: a.txt, ...a.semana, origen: { ...a.semana.origen } };
+  for (const k of ['pVE', 'pV', 'pL']) {
+    if (!semana[k] && base && base.semana[k]) { semana[k] = base.semana[k]; semana.origen[k] = 'dato anterior'; }
+  }
+  return { fecha: a.fecha, fuente: 'Poolred · ASAJA Jaén', url: a.url, semana, ...(base && base.mes ? { mes: base.mes } : {}) };
+}
+
 // Guarda el precio en D1 si es igual de reciente o más que el guardado.
 async function actualizarPrecios(env) {
-  const res = await leerPrecios();
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS precios (id INTEGER PRIMARY KEY, data TEXT NOT NULL)').run();
   const prev = await leerGuardado(env);
+  const res = await leerMasReciente(prev);
   if (!prev || prev.fecha <= res.fecha) await env.DB.prepare('INSERT OR REPLACE INTO precios VALUES (1, ?)').bind(JSON.stringify(res)).run();
   return res;
 }
