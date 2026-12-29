@@ -2,6 +2,7 @@
   "name": "gestion-del-campo",
   "compatibility_date": "2025-06-01",
   "main": "src/worker.js",
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/precios.json"] },
+  "triggers": { "crons": ["30 6,15 * * *"] },
   "d1_databases": [{ "binding": "DB", "database_name": "campo", "database_id": "e5e4cac5-93ca-4568-aa6d-b229c3c058da" }]
 }
