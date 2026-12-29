@@ -13,9 +13,147 @@ async function sesion(req, env) {
   const m = (req.headers.get('cookie') || '').match(/(?:^|; )s=(\d+)\.([0-9a-f]{64})/);
   return !!m && +m[1] > Date.now() && same(m[2], await firma(env, m[1]));
 }
+/* ---- Precio del aceite: se lee a diario (ver "triggers" en wrangler.jsonc) ---- */
+const BASE = 'https://www.agroclm.com';
+const UA = 'Mozilla/5.0 (compatible; campana-aceituna/1.0; uso personal)';
+const TITLE = /precio medio en origen del aceite de oliva/i;
+const MESES = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };
+
+const get = async (url, json) => {
+  const r = await fetch(url, { headers: { 'user-agent': UA, 'accept-language': 'es-ES,es;q=0.9' }, signal: AbortSignal.timeout(25000) });
+  if (!r.ok) throw new Error(url + ' → HTTP ' + r.status);
+  return json ? r.json() : r.text();
+};
+
+const decode = s => s
+  .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n))
+  .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)))
+  .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+
+const toText = h => decode(
+  h.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
+   .replace(/<\/?(p|br|h\d|li|div|tr|td|ul|ol)\b[^>]*>/gi, '\n')
+   .replace(/<[^>]+>/g, ' ')
+).replace(/[ \t\u00a0]+/g, ' ').replace(/\s*\n\s*/g, '\n');
+
+const rss = xml => [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(m => {
+  const tag = t => {
+    const x = new RegExp('<' + t + '>\\s*(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?\\s*</' + t + '>').exec(m[1]);
+    return x ? decode(x[1].trim()) : '';
+  };
+  return { title: tag('title'), link: tag('link'), date: tag('pubDate'), html: '' };
+});
+
+// Busca las entradas "Precio medio en origen del aceite de oliva (dd-mes-aaaa)", de la más nueva a la más antigua.
+// Prueba varias vías por si alguna falla.
+async function candidates() {
+  const q = encodeURIComponent('precio medio en origen del aceite de oliva');
+  const vias = [
+    async () => (await get(`${BASE}/wp-json/wp/v2/posts?search=${q}&per_page=10&orderby=date&order=desc&_fields=link,title,date,content`, true))
+      .map(p => ({ title: decode(p.title.rendered.replace(/<[^>]+>/g, '')), link: p.link, date: p.date, html: p.content && p.content.rendered })),
+    async () => rss(await get(`${BASE}/?s=${q}&feed=rss2`)),
+    async () => rss(await get(`${BASE}/categoria/agricultura/olivar/feed/`)),
+    async () => rss(await get(`${BASE}/feed/`)),
+  ];
+  for (const via of vias) {
+    try {
+      const c = (await via()).filter(x => TITLE.test(x.title));
+      if (c.length) return c.sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+    } catch (e) { console.warn('aviso:', e.message); }
+  }
+  return [];
+}
+
+const num = s => (/sin/i.test(s) ? null : parseFloat(s.replace(',', '.')));
+
+function parse(html) {
+  const t = toText(html);
+  const N = String.raw`(\d+[.,]\d+|sin cotizaci[oó]n)`;
+  const re = new RegExp(String.raw`campa[ñn]a\s*\d{4}/\d{2,4}\s*,?\s*[uú]ltim[ao]\s+(semana|mes)\s*(Espa[ñn]a|Ja[eé]n)[\s\S]{0,200}?Virgen\s+Extra:\s*${N}[\s\S]{0,80}?Virgen:\s*${N}[\s\S]{0,80}?Lampante:\s*${N}`, 'gi');
+  const d = {};
+  for (const m of t.matchAll(re)) {
+    const k = m[1].toLowerCase() + '_' + (/^ja/i.test(m[2]) ? 'jaen' : 'esp');
+    if (!d[k]) d[k] = { pVE: num(m[3]), pV: num(m[4]), pL: num(m[5]) };
+  }
+  const rs = /esta semana \((del[^)]+)\)/i.exec(t), rm = /este mes \((del[^)]+)\)/i.exec(t);
+  return { d, semanaTxt: rs && rs[1], mesTxt: rm && rm[1] };
+}
+
+// Usa Jaén; si Jaén no tiene cotización de una calidad, la media de España.
+function pick(d, per) {
+  const j = d[per + '_jaen'], e = d[per + '_esp'];
+  const out = {}, origen = {};
+  for (const k of ['pVE', 'pV', 'pL']) {
+    if (j && j[k] > 0) { out[k] = j[k]; origen[k] = 'Jaén'; }
+    else if (e && e[k] > 0) { out[k] = e[k]; origen[k] = 'media España'; }
+  }
+  return Object.keys(out).length ? { ...out, origen } : null;
+}
+
+function fmtRange(s, year) {
+  const m = /del\s+(\d{1,2})(?:\s+de\s+([a-záéíóú]+))?\s+al\s+(\d{1,2})\s+de\s+([a-záéíóú]+)/i.exec(s || '');
+  if (!m) return null;
+  const m2 = m[4].slice(0, 3).toLowerCase(), m1 = (m[2] || m[4]).slice(0, 3).toLowerCase();
+  const txt = m[2] ? `${m[1]} ${m1}-${m[3]} ${m2}` : `${m[1]}-${m[3]} ${m2}`;
+  return year ? txt + ' ' + year : txt;
+}
+
+function titleDate(t) {
+  const m = /\((\d{1,2})-([a-záéíóú]+)-(\d{4})\)/i.exec(t || '');
+  const mes = m && MESES[m[2].toLowerCase()];
+  return mes ? `${m[3]}-${String(mes).padStart(2, '0')}-${m[1].padStart(2, '0')}` : null;
+}
+
+const valido = s => s && s.pVE >= 0.8 && s.pVE <= 8 && s.pL >= 0.8 && s.pL <= 8;
+
+async function leerPrecios() {
+  const cands = await candidates();
+  if (!cands.length) throw new Error('No encuentro ninguna entrada de precios en AgroCLM');
+  let res = null, primerError = null;
+  for (const c of cands.slice(0, 3)) {
+    try {
+      const { d, semanaTxt, mesTxt } = parse(c.html || await get(c.link));
+      const semana = pick(d, 'semana'), mes = pick(d, 'mes');
+      if (!valido(semana)) throw new Error('No he podido leer los precios de la última semana');
+      const fecha = titleDate(c.title) || new Date(c.date).toISOString().slice(0, 10);
+      const edad = (Date.now() - Date.parse(fecha + 'T12:00:00Z')) / 864e5;
+      if (edad > 30) throw new Error(`La última entrada es del ${fecha} (hace ${Math.round(edad)} días)`);
+      res = {
+        fecha,
+        fuente: 'Poolred · COAG Jaén',
+        url: c.link,
+        semana: { txt: fmtRange(semanaTxt, fecha.slice(0, 4)) || fecha, ...semana },
+        ...(valido(mes) ? { mes: { txt: fmtRange(mesTxt) || '', ...mes } } : {}),
+      };
+      break;
+    } catch (e) { primerError = primerError || e; console.warn('aviso:', c.link, '→', e.message); }
+  }
+  if (!res) throw primerError || new Error('Sin datos');
+
+  return res;
+}
+
+// Guarda el precio en D1 si es igual de reciente o más que el guardado.
+async function actualizarPrecios(env) {
+  const res = await leerPrecios();
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS precios (id INTEGER PRIMARY KEY, data TEXT NOT NULL)').run();
+  const prev = await leerGuardado(env);
+  if (!prev || prev.fecha <= res.fecha) await env.DB.prepare('INSERT OR REPLACE INTO precios VALUES (1, ?)').bind(JSON.stringify(res)).run();
+  return res;
+}
+async function leerGuardado(env) {
+  try { const d = await env.DB.prepare('SELECT data FROM precios WHERE id=1').first('data'); return d ? JSON.parse(d) : null; }
+  catch { return null; }
+}
+
 export default {
+  async scheduled(event, env) { await actualizarPrecios(env); },
   async fetch(req, env) {
     const url = new URL(req.url), p = url.pathname;
+    if (p === '/precios.json') {
+      const d = await leerGuardado(env);
+      return d ? json(d) : env.ASSETS.fetch(req);
+    }
     if (!p.startsWith('/api/')) return env.ASSETS.fetch(req);
     if (!env.APP_EMAIL || !env.APP_PASSWORD || !env.SESSION_KEY) return json({ error: 'sin-configurar' }, 500);
     const origin = req.headers.get('origin');
@@ -41,6 +179,10 @@ export default {
     }
     if (p === '/api/logout' && req.method === 'POST') return json({}, 200, cookie('', 0));
     if (!(await sesion(req, env))) return json({ error: 'sesion' }, 401);
+    if (p === '/api/actualizar-precios') {
+      try { return json({ ok: true, ...(await actualizarPrecios(env)) }); }
+      catch (e) { return json({ ok: false, error: e.message }, 502); }
+    }
     if (p === '/api/campanas' && req.method === 'GET') {
       const { results } = await env.DB.prepare('SELECT data FROM campanas').all();
       return json(results.map(r => JSON.parse(r.data)));
