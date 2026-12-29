@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v26 · 29 dic 2026';
+const APP_V='v29 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -32,7 +32,7 @@ function clean(c){if(!c||typeof c!=='object')return c;
  c.pdata=pd;
  c.workers=arr(c.workers).map(w=>{w=w&&typeof w==='object'?w:{};const dp={};
   if(w.dp&&typeof w.dp==='object')for(const d of Object.keys(w.dp)){const dd=sd(d),p=pnm(w.dp[d]);if(dd&&p)dp[dd]=p}
-  return{id:sid(w.id),name:ss(w.name,60),ss:w.ss===true,days:[...new Set(arr(w.days).map(sd).filter(Boolean))],dp,pagos:arr(w.pagos).map(x=>{x=cleanRec(x);return{id:sid(x.id),date:x.date||'',amount:sn(x.amount)}})}});
+  return{id:sid(w.id),name:ss(w.name,60),ss:w.ss===true,dni:ss(w.dni,15),firmas:cleanFirmas(w.firmas),naf:ss(w.naf,20),fich:cleanFich(w.fich),days:[...new Set(arr(w.days).map(sd).filter(Boolean))],dp,pagos:arr(w.pagos).map(x=>{x=cleanRec(x);return{id:sid(x.id),date:x.date||'',amount:sn(x.amount)}})}});
  for(const k of ['kilos','gastos','abonos','fuera','pac','tratas'])c[k]=arr(c[k]).map(cleanRec);
  for(const k of ['titular','finca','cultivos','iteaf'])if(k in c)c[k]=ss(c[k],120);
  return c}
@@ -210,7 +210,7 @@ let S,tab='res',armed=null,adding=false,lastDate='',lastParcel='';
 function newCamp(name,from){return{id:uid(),name,price:3.56,pVE:PRECIOS.r[0][1],pV:PRECIOS.r[1][1],pL:PRECIOS.r[2][1],jornal:0,
  parcels:from?[...from.parcels]:['Laguna','Cabaña','Habanero','Lagunillas'],
  olivos:from?{...from.olivos}:{Laguna:65,Cabaña:95,Habanero:190,Lagunillas:170},
- workers:(from?from.workers:[]).map(w=>({id:uid(),name:w.name,ss:!!w.ss,days:[]})),
+ workers:(from?from.workers:[]).map(w=>({id:uid(),name:w.name,ss:!!w.ss,dni:w.dni||'',naf:w.naf||'',days:[]})),
  titular:from&&from.titular||'',finca:from&&from.finca||'',cultivos:from&&from.cultivos||'',iteaf:from&&from.iteaf||'',kilos:[],gastos:[],abonos:[],fuera:[],pac:[],tratas:[],pdata:from?JSON.parse(JSON.stringify(from.pdata||{})):{}}}
 function norm(c){clean(c);c.pac=c.pac||[];(c.workers||[]).forEach(w=>{w.days=(w.days||[]).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d));w.dp=w.dp||{};w.pagos=w.pagos||[]});if(c.autoP===undefined&&!/^h\d/.test(c.id)&&isPast(c))c.autoP=false;if(autoOn(c)){c.pVE=PRECIOS.r[0][1];c.pV=PRECIOS.r[1][1];c.pL=PRECIOS.r[2][1]}(c.kilos||[]).forEach(k=>{if(k.tipo==='Mezcla')k.tipo='Revuelta'});c.abonos=c.abonos||[];c.fuera=c.fuera||[];c.tratas=c.tratas||[];c.pdata=c.pdata||{};if(!c.olivos){c.olivos={};const d={Laguna:65,Cabaña:95,Habanero:190,Lagunillas:170};c.parcels.forEach(p=>{if(d[p])c.olivos[p]=d[p]})}}
 function load(){load0()}
@@ -507,11 +507,76 @@ function profCard(c){const pp=parcelProfit(c),rows=pp.rows;
  return `<div class="card"><h2>🌳 Rentabilidad por parcela</h2>
  <p class="mu" style="margin:-4px 0 10px">${useHa?'Ordenadas por beneficio por hectárea.':'Ordenadas por beneficio.'} Cada jornal se carga al pedazo donde lo apuntaste; los que no tienen pedazo se reparten según los kilos.</p>
  ${chart}${list}${cierre}</div>`}
+/* ---- Fichaje de los trabajadores ---- */
+const ahora=()=>new Date().toTimeString().slice(0,5);
+const sh=v=>/^([01]\d|2[0-3]):[0-5]\d$/.test(v||'')?v:'';
+const mins=f=>{if(!f.e||!f.s)return 0;const m=h=>+h.slice(0,2)*60 + +h.slice(3);return Math.max(0,m(f.s)-m(f.e)-(f.p||0))};
+const hm=m=>Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min';
+const cleanFich=a=>arr(a).map(f=>({id:sid(f&&f.id),date:sd(f&&f.date),e:sh(f&&f.e),s:sh(f&&f.s),p:Math.max(0,sn(f&&f.p)||0)}));
+function fichHtml(w){
+ const l=w.fich||[],ab=l.find(f=>f.date===today()&&f.e&&!f.s),id=w.id;
+ const inp=(f,k,t,v)=>`<input type="${t}" data-fi="${k}" data-id="${id}" data-r="${f.id}" value="${esc(v)}">`;
+ return `<div class="row" style="margin:8px 0"><button class="btn${ab?' o':''}" data-a="fin" data-id="${id}"${ab?' disabled':''}>🟢 Entrada</button><button class="btn${ab?'':' o'}" data-a="fout" data-id="${id}"${ab?'':' disabled'}>🔴 Salida</button></div>
+ ${ab?`<p class="mu" style="margin:0 0 8px">Entrada a las ${ab.e}</p>`:''}
+ <details class="tm" data-od="hm${id}"${od('hm'+id)}><summary>✏️ Poner horas a mano</summary><div>
+ <div class="g"><label>Día<input type="date" id="hd-${id}" value="${today()}"></label><label>Descanso (min)<input type="number" inputmode="numeric" id="hp-${id}"></label><label>Entrada<input type="time" id="he-${id}"></label><label>Salida<input type="time" id="hs-${id}"></label></div>
+ <button class="btn" style="width:100%;margin-top:8px" data-a="addhm" data-id="${id}">Guardar horas</button></div></details>
+ <details class="tm" data-od="fi${id}"${od('fi'+id)}><summary>🕒 Fichajes (${l.length}) y datos para la gestoría</summary><div>
+ <div class="g"><label>DNI / NIE<input data-t="w" data-id="${id}" data-f="dni" maxlength="15" value="${esc(w.dni||'')}"></label><label>Nº Seguridad Social<input data-t="w" data-id="${id}" data-f="naf" maxlength="20" value="${esc(w.naf||'')}"></label></div>
+ ${[...l].sort((a,b)=>a.date<b.date?1:-1).slice(0,40).map(f=>`<div class="g" style="margin-top:10px"><label>Fecha${inp(f,'date','date',f.date)}</label><label>Descanso (min)${inp(f,'p','number',f.p||'')}</label><label>Entrada${inp(f,'e','time',f.e)}</label><label>Salida${inp(f,'s','time',f.s)}</label></div><button class="btn d" data-a="delfi" data-id="${id}" data-r="${f.id}" style="margin-top:6px">Borrar fichaje</button>`).join('')}</div></details>`;
+}
+/* ---- Firma del trabajador con el dedo ---- */
+let fiMes='';
+const mesSel=()=>fiMes||today().slice(0,7);
+const delMes=(w,mes)=>{const fs=(w.fich||[]).filter(f=>f.date.startsWith(mes)),dias=w.days.filter(d=>d.startsWith(mes)&&!fs.some(f=>f.date===d));return [...fs,...dias.map(d=>({date:d}))].sort((x,y)=>(x.date+(x.e||'')).localeCompare(y.date+(y.e||'')))};
+// Huella de lo firmado: si cambian días u horas, la firma deja de valer.
+const huella=(w,mes)=>delMes(w,mes).map(f=>[f.date,f.e||'',f.s||'',f.p||0].join(' ')).join('|');
+const firmaOk=(w,mes)=>{const f=(w.firmas||{})[mes];return f&&f.h===huella(w,mes)?f:null};
+const cleanFirmas=o=>{const r={};if(o&&typeof o==='object')for(const k of Object.keys(o).slice(-36)){const f=o[k];if(!/^\d{4}-\d{2}$/.test(k)||!f)continue;r[k]={t:ss(f.t,20),h:String(f.h||'').slice(0,8000),l:arr(f.l).slice(0,80).map(t=>arr(t).slice(0,800).map(n=>Math.max(0,Math.min(300,Math.round(+n)||0))))}}return r};
+function firmar(c,w,mes){
+ const fs=delMes(w,mes);if(!fs.length){showBar('Ese mes no tiene jornales que firmar','Vale',()=>{},6000);return}
+ const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:999;background:#fff;color:#111;overflow:auto;padding:16px;padding-top:max(16px,env(safe-area-inset-top))';
+ o.innerHTML=`<h2 style="margin:0 0 4px">${esc(w.name)}</h2><p style="margin:0 0 8px">Registro de jornada ${mes.slice(5)}/${mes.slice(0,4)}. Revisa antes de firmar:</p>
+ <div style="max-height:35vh;overflow:auto;border:1px solid #ccc;padding:8px;font-size:14px">${fs.map(f=>`<div>${fLarga(f.date)} · ${f.e||'-'} a ${f.s||'-'}${f.p?' · descanso '+f.p+' min':''} · ${f.e&&f.s?hm(mins(f)):f.e?'sin salida':'sin fichaje'}</div>`).join('')}<b>Total: ${hm(fs.reduce((s,f)=>s+mins(f),0))}</b></div>
+ <p style="margin:10px 0 4px">Firma aquí con el dedo:</p><canvas width="300" height="150" style="width:100%;max-width:600px;aspect-ratio:2/1;border:2px dashed #555;touch-action:none;background:#fff"></canvas>
+ <div class="row" style="margin-top:10px"><button class="btn" data-k="ok">Guardar firma</button><button class="btn o" data-k="del">Borrar</button><button class="btn o" data-k="no">Cancelar</button></div>`;
+ document.body.appendChild(o);
+ const cv=o.querySelector('canvas'),g=cv.getContext('2d');let l=[],cur_=null;g.lineWidth=2;g.lineCap=g.lineJoin='round';g.strokeStyle='#111';
+ const pt=e=>{const r=cv.getBoundingClientRect();return [Math.round(Math.max(0,Math.min(300,(e.clientX-r.left)*300/r.width))),Math.round(Math.max(0,Math.min(150,(e.clientY-r.top)*150/r.height)))]};
+ cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);cur_=pt(e);l.push(cur_)};
+ cv.onpointermove=e=>{if(!cur_||cur_.length>=798)return;const [x,y]=pt(e),n=cur_.length;if(x===cur_[n-2]&&y===cur_[n-1])return;g.beginPath();g.moveTo(cur_[n-2],cur_[n-1]);g.lineTo(x,y);g.stroke();cur_.push(x,y)};
+ cv.onpointerup=cv.onpointercancel=()=>{cur_=null};
+ o.onclick=e=>{const k=e.target.dataset.k;if(!k)return;
+  if(k==='del'){l=[];g.clearRect(0,0,300,150);return}
+  if(k==='ok'){if(l.reduce((s,t)=>s+t.length,0)<20){showBar('Falta la firma','Vale',()=>{},4000);return}
+   const act=cur(),wk=act.workers.find(x=>x.id===w.id);if(wk){wk.firmas=wk.firmas||{};wk.firmas[mes]={t:fLarga(today())+' '+ahora(),h:huella(wk,mes),l};save();render()}}
+  o.remove()};
+}
+const fichCard=()=>{const c=cur(),mes=mesSel();return `<div class="card"><h2>📄 PDF para la gestoría</h2><label>Mes<input type="month" id="fi-mes" value="${mes}"></label>
+ ${c.workers.map(w=>`<div class="kv"><span>${esc(w.name)}${firmaOk(w,mes)?' · ✅ firmado':(w.firmas||{})[mes]?' · ⚠️ cambió, firmar de nuevo':''}</span><button class="btn o" data-a="firmar" data-id="${w.id}">✍️ Firmar</button></div>`).join('')}
+ <button class="btn" style="width:100%;margin-top:8px" data-a="pdffi">Descargar registro de jornada</button></div>`};
+function pdfFichajes(c,mes){
+ const b=[],[an,me]=mes.split('-');let n=0;
+ for(const w of c.workers){
+  const fs=(w.fich||[]).filter(f=>f.date.startsWith(mes)),dias=w.days.filter(d=>d.startsWith(mes)&&!fs.some(f=>f.date===d));
+  if(!fs.length&&!dias.length)continue;
+  if(n++)b.push(['\f']);
+  b.push(['Registro de jornada - '+me+'/'+an,16,1],['Empresa o titular: '+(c.titular||'(sin anotar)')],['Explotación: '+(c.finca||'(sin anotar)')],['Trabajador: '+w.name,11,1,8],['DNI/NIE: '+(w.dni||'(sin anotar)')],['Nº de la Seguridad Social: '+(w.naf||'(sin anotar)')],[['Fecha','Entrada','Salida','Descanso','Horas'],10,1,10]);
+  let tot=0;
+  [...fs,...dias.map(d=>({date:d}))].sort((x,y)=>(x.date+(x.e||'')).localeCompare(y.date+(y.e||''))).forEach(f=>{const m=mins(f);tot+=m;b.push([[fLarga(f.date),f.e||'-',f.s||'-',f.p?f.p+' min':'-',f.e&&f.s?hm(m):(f.e?'sin salida':'sin fichaje')]])});
+  b.push([`Días: ${new Set([...fs.map(f=>f.date),...dias]).size} - Total de horas fichadas: ${hm(tot)}`,11,1,10],['Firma del trabajador:'+(firmaOk(w,mes)?' (firmado en el móvil el '+firmaOk(w,mes).t+')':''),10,0,20]);
+  b.push(firmaOk(w,mes)?[{trazos:firmaOk(w,mes).l}]:['',10,0,60],['Firma del titular:',10,0,20]);
+ }
+ if(!n)return false;
+ bajarPdf(hacerPdf(b,'Generado el '+fLarga(today())+' · Gestión del Campo'),'jornada_'+mes+'.pdf');return true;
+}
+function bajarPdf(bytes,nombre){const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),el=document.createElement('a');el.href=url;el.download=nombre;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 function workerCard(c,w){const id=w.id,dp=w.dp||{},pg=w.pagos||[];
  return `<div class="card"><div class="row"><input data-t="w" data-id="${id}" data-f="name" value="${esc(w.name)}" style="font-weight:700;margin:0">
  <button class="x${armed==='w'+id?' arm':''}" data-a="delw" data-id="${id}">${armed==='w'+id?'¿Seguro?':'✕'}</button></div>
  <div class="big"><b data-calc="wd:${id}"></b> jornales <span data-calc="wc:${id}"></span></div>
  <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" data-ss="${id}"${w.ss?' checked':''} style="width:auto;margin:0"> Sumar Seguridad Social a gastos</label>
+ ${fichHtml(w)}
  <div class="kv"><span>Pagado</span><b data-calc="wpag:${id}"></b></div>
  <div class="kv"><span>Pendiente de pagar</span><b data-calc="wpen:${id}"></b></div>
  <details class="tm"><summary>💶 Registrar un pago</summary><div>
@@ -523,7 +588,7 @@ function workerCard(c,w){const id=w.id,dp=w.dp||{},pg=w.pagos||[];
  <div class="chips" style="margin-top:8px">${[...w.days].sort().reverse().map(d=>`<span class="chip">${fdate(d)}${dp[d]?' · '+esc(dp[d]):''}<button class="x" data-a="deld" data-id="${id}" data-d="${d}">✕</button></span>`).join('')}</div></div>`}
 function vJor(){const c=cur();
  return `<div class="stats"><div class="st"><span>Jornales totales</span><b data-calc="dias"></b></div><div class="st"><span>Coste jornales</span><b data-calc="jor"></b></div><div class="st"><span>Pagado</span><b data-calc="tpag"></b></div><div class="st"><span>Pendiente de pagar</span><b data-calc="tpen"></b></div></div>
- ${c.workers.map(w=>workerCard(c,w)).join('')}
+ ${c.workers.map(w=>workerCard(c,w)).join('')}${c.workers.length?fichCard():''}
  <div class="card"><div class="row"><input id="nw" placeholder="Nuevo jornalero" data-enter="addw" style="margin:0"><button class="btn o" data-a="addw">Añadir</button></div></div>
  ${prodCard(c)}
  ${profCard(c)}`}
@@ -585,6 +650,9 @@ function hacerPdf(bloques,pie){
  const lat=s=>String(s).replace(/€/g,'\x80').replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/[^\x20-\x7e\x80\xa0-\xff]/g,'?');
  const lit=s=>lat(s).replace(/[\\()]/g,'\\$&');
  for(const [txt,size=10,bold=0,gap=0] of bloques){
+  if(txt&&txt.trazos){if(y<M+90){pags.push([]);y=H-M}const yt=y;y-=80;pags[pags.length-1].push('q 1 w 1 J 1 j '+txt.trazos.filter(t=>t.length>1).map(t=>{let p='';for(let i=0;i<t.length;i+=2)p+=`${(M+t[i]/2).toFixed(1)} ${(yt-t[i+1]/2).toFixed(1)} ${i?'l':'m'} `;if(t.length===2)p+=`${(M+t[0]/2).toFixed(1)} ${(yt-t[1]/2).toFixed(1)} l `;return p+'S '}).join('')+'Q');continue}
+  if(txt==='\f'){pags.push([]);y=H-M;continue}
+  if(Array.isArray(txt)){y-=gap;if(y<M+40){pags.push([]);y=H-M}y-=size*1.5;txt.forEach((t,i)=>pags[pags.length-1].push(`BT /F${bold?2:1} ${size} Tf ${M+[0,100,180,260,350][i]} ${y.toFixed(1)} Td (${lit(t)}) Tj ET`));continue}
   const max=Math.floor((W-2*M)/(size*(bold?.57:.52))),lin=[];let l='';
   for(let w of lat(txt).split(' ')){while(w.length>max){if(l){lin.push(l);l=''}lin.push(w.slice(0,max));w=w.slice(max)}
    if((l+' '+w).trim().length>max){lin.push(l);l=w}else l=(l?l+' ':'')+w}
@@ -840,6 +908,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   lastDate=val('k-d')||today();lastParcel=val('k-p');
   c.kilos.push({id:uid(),date:lastDate,parcel:lastParcel,kg,sample:val('k-s').trim(),rend:num(val('k-r')),tipo:(lastTipo=val('k-t'))});const pw=psWarn(c,lastParcel,lastDate);save();render();focusId('k-kg');if(pw)showBar('⚠️ Plazo de seguridad hasta el '+fmtD(pw.l),'Vale',()=>{},9000);return}
  if(a==='delk'){c.kilos=c.kilos.filter(x=>x.id!==id);save();render();return}
+ if(a==='fin'||a==='fout'||a==='addfi'||a==='delfi'){const w=c.workers.find(x=>x.id===id);if(!w)return;w.fich=w.fich||[];const hoy=today();
+  if(a==='delfi')w.fich=w.fich.filter(f=>f.id!==b.dataset.r);
+  else if(a==='fout'){const f=w.fich.find(f=>f.date===hoy&&f.e&&!f.s);if(f)f.s=ahora()}
+  else{w.fich.push({id:uid(),date:hoy,e:a==='fin'?ahora():'',s:'',p:0});if(a==='fin'&&!w.days.includes(hoy))w.days.push(hoy)}
+  save();render();return}
+ if(a==='addhm'){const w=c.workers.find(x=>x.id===id);if(!w)return;const d=val('hd-'+id),e=val('he-'+id),sal=val('hs-'+id);if(!d||!e){showBar('Pon al menos el día y la hora de entrada','Vale',()=>{},5000);return}
+  w.fich=w.fich||[];const abierto=w.fich.find(f=>f.date===d&&!f.s),dat={date:d,e,s:sal,p:Math.max(0,num(val('hp-'+id)))};
+  if(abierto)Object.assign(abierto,dat);else w.fich.push({id:uid(),...dat});if(!w.days.includes(d))w.days.push(d);save();render();showBar('Horas guardadas del '+fLarga(d),'Vale',()=>{},4000);return}
+ if(a==='firmar'){const w=c.workers.find(x=>x.id===id);if(w)firmar(c,w,mesSel());return}
+ if(a==='pdffi'){if(!pdfFichajes(c,val('fi-mes')||today().slice(0,7)))showBar('No hay jornales ni fichajes en ese mes','Vale',()=>{},6000);return}
  if(a==='addd'){const w=c.workers.find(x=>x.id===id),d=val('d-'+id)||today(),pp=val('dp-'+id);lastDate=d;lastParcel=pp;if(!w.days.includes(d))w.days.push(d);w.dp=w.dp||{};if(pp)w.dp[d]=pp;else delete w.dp[d];save();render();return}
  if(a==='addpg'){const w=c.workers.find(x=>x.id===id),am=num(val('pa-'+id));if(!w)return;if(!(am>0)){focusId('pa-'+id);return}
   w.pagos=w.pagos||[];w.pagos.push({id:uid(),date:val('pf-'+id)||today(),amount:am});save();render();return}
@@ -875,6 +953,8 @@ document.addEventListener('change',e=>{const t=e.target,c=cur();
  if(t.id==='camp'){S.cur=t.value;simP=null;showAllRows={};save(true);render();return}
  if(t.id==='pin-m'){const o=pinGet();if(o){o.m=+t.value||0;pinPut(o)}return}
  if(t.id==='bk-f'){const f=t.files&&t.files[0];if(!f)return;if(f.size>5e6){$('#msg').textContent='Ese archivo es demasiado grande para ser una copia.';return}const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||!Array.isArray(o.camps)||!o.camps.length)throw 0;const ok=S.known,od=S.dels;S=o;cleanS();S.known=ok;S.dels=od;S.camps.forEach(x=>{norm(x);x.upd=Date.now()});if(!S.camps.some(x=>x.id===S.cur))S.cur=S.camps[0].id;save();render();$('#msg').textContent='Copia cargada correctamente.'}catch(err){$('#msg').textContent='No he podido leer ese archivo. Revisa que sea una copia válida.'}};r.readAsText(f);return}
+ if(t.id==='fi-mes'){fiMes=t.value;render();return}
+ if(t.dataset.fi){const w=c.workers.find(x=>x.id===t.dataset.id),f=w&&(w.fich||[]).find(x=>x.id===t.dataset.r);if(f){const k=t.dataset.fi;f[k]=k==='p'?Math.max(0,num(t.value)):t.value;if(f.date&&f.e&&!w.days.includes(f.date))w.days.push(f.date);save();paint()}return}
  if(t.dataset.ss){const w=c.workers.find(x=>x.id===t.dataset.ss);if(w){w.ss=t.checked;save();render()}return}
  if(t.id==='autoP'){c.autoP=t.checked;if(!c.autoP)PRECIOS.r.forEach(p=>{if(!(c[p[3]]>0))c[p[3]]=p[1]});save();render();return}
  if(t.dataset.t==='ol'){c.olivos[t.dataset.p]=num(t.value);save();paint();return}
