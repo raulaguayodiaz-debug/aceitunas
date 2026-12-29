@@ -1,7 +1,7 @@
 /* Service worker · Campaña de aceituna
    Sube el número de VERSION cada vez que cambies index.html, para que los móviles se actualicen. */
-const VERSION = 'aceituna-v20';
-const SHELL = ['./', 'index.html', 'app.js', 'firebase-config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const VERSION = 'aceituna-v19';
+const SHELL = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const LIBS = [
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js',
@@ -75,7 +75,7 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
   if (u.origin === location.origin) {
-    e.respondWith(r.mode === 'navigate' ? page(r) : /\/(precios\.json|parcelas_geo\.json|app\.js|firebase-config\.js)$/.test(u.pathname) ? netFirst(r) : swr(r));
+    e.respondWith(r.mode === 'navigate' ? page(r) : /\/(precios\.json|parcelas_geo\.json|app\.js)$/.test(u.pathname) ? netFirst(r) : swr(r));
   } else if (u.href.startsWith('https://www.gstatic.com/firebasejs/')) {
     e.respondWith(cacheFirst(r));
   } else if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') {
