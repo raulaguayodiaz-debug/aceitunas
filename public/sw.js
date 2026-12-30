@@ -1,7 +1,7 @@
 /* Service worker · Campaña de aceituna
    Sube el número de VERSION cada vez que cambies index.html, para que los móviles se actualicen. */
-const VERSION = 'aceituna-v36';
-const SHELL = ['./', 'index.html', 'app.js', 'nube.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const VERSION = 'aceituna-v37';
+const SHELL = ['./', 'index.html', 'app.js?v=37', 'nube.js?v=21', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const INDEX = new URL('index.html', self.registration.scope).href;
 
 self.addEventListener('install', e => {
@@ -24,7 +24,7 @@ self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(
 async function page(req) {
   const c = await caches.open(VERSION);
   try {
-    const res = await Promise.race([fetch(req), new Promise((_, no) => setTimeout(no, 4000))]);
+    const res = await Promise.race([fetch(req), new Promise((_, no) => setTimeout(no, 2500))]);
     if (res && res.ok) c.put(INDEX, res.clone());
     return res;
   } catch (err) {
@@ -40,7 +40,7 @@ async function swr(req) {
     if (res && (res.ok || res.type === 'opaque')) c.put(req, res.clone());
     return res;
   }).catch(() => null);
-  return hit || (await net) || Response.error();
+  return hit || (await net) || (await c.match(req, { ignoreSearch: true })) || Response.error();
 }
 
 // Precio del aceite y código de la app (app.js): siempre intenta la red y, sin cobertura, usa lo último guardado.
@@ -61,7 +61,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(r.url);
   if (u.pathname.includes('/api/') || u.pathname.endsWith('/cuotas.json')) return;
   if (u.origin === location.origin) {
-    e.respondWith(r.mode === 'navigate' ? page(r) : /\/(precios\.json|parcelas_geo\.json|app\.js|nube\.js)$/.test(u.pathname) ? netFirst(r) : swr(r));
+    e.respondWith(r.mode === 'navigate' ? page(r) : /\/(precios\.json|parcelas_geo\.json)$/.test(u.pathname) ? netFirst(r) : swr(r));
   } else if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') {
     e.respondWith(swr(r));
   }

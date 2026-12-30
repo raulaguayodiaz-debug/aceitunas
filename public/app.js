@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v36 · 29 dic 2026';
+const APP_V='v37 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -520,7 +520,7 @@ function diasHtml(w){
  for(const d of [...w.days].sort().reverse()){const l=(w.fich||[]).filter(f=>f.date===d);(l.length?l:[{id:'',date:d}]).forEach(f=>filas.push(f))}
  const fila=f=>{const d=f.date,inp=(k,t,v)=>`<input type="${t}" data-fi="${k}" data-id="${id}" data-r="${f.id}" data-d="${d}" value="${esc(v||'')}">`;
   return `<div style="border-top:1px solid rgba(127,127,127,.3);padding:8px 0"><div class="row" style="justify-content:space-between;align-items:center"><b><label style="display:inline-flex;gap:8px;align-items:center;margin:0;color:inherit"><input type="checkbox" data-pdf="${id}" data-d="${d}"${fuera_(w).has(d)?'':' checked'} style="width:22px;height:22px;margin:0"> PDF</label> · ${fdate(d)}${dp[d]?' · '+esc(dp[d]):''}</b><button class="x" data-a="deld" data-id="${id}" data-d="${d}">✕</button></div>
-  <div class="mu" style="font-size:13px" data-calc="fd:${id}:${d}">${estadoDia(w,d)}</div>
+  <div class="mu" style="font-size:13px" data-calc="fd:${id}:${d}">${esc(estadoDia(w,d))}</div>
   <div style="display:grid;grid-template-columns:1fr 1fr .8fr;gap:6px;margin-top:4px"><label>Entrada${inp('e','time',f.e)}</label><label>Salida${inp('s','time',f.s)}</label><label>Descanso${inp('p','number',f.p)}</label></div></div>`};
  return `<div style="margin-top:8px">${w.days.length?`<div class="row" style="margin-bottom:4px"><button class="btn o" data-a="pdfall" data-id="${id}">☑ Marcar todos</button><button class="btn o" data-a="pdfnone" data-id="${id}">☐ Quitar todos</button></div>`:''}${filas.slice(0,7).map(fila).join('')}${filas.length>7?`<details class="tm" data-od="ds${id}"${od('ds'+id)}><summary>Ver días anteriores (${filas.length-7})</summary><div>${filas.slice(7).map(fila).join('')}</div></details>`:''}</div>`;
 }
@@ -540,7 +540,7 @@ const filasFirma=(w,mes)=>{const f=firmaDe(w,mes);if(!f)return [];const keys=f.h
  const filas=cur_.filter(x=>ok.has(clave(x))||keys.some(k=>k.startsWith(x.date))).map(x=>ok.has(clave(x))?x:{...x,cambio:'Modificado después de firmar. Firmado: '+keys.filter(k=>k.startsWith(x.date)).map(horasFirm).join(' / ')});
  for(const d of new Set(keys.map(k=>k.slice(0,10))))if(!cur_.some(x=>x.date===d))filas.push({date:d,borrado:1,cambio:'Borrado después de firmar. Firmado: '+keys.filter(k=>k.startsWith(d)).map(horasFirm).join(' / ')});
  return filas.sort((a,b)=>(a.date+(a.e||'')).localeCompare(b.date+(b.e||'')))};
-const cleanFirmas=o=>{const r={};if(o&&typeof o==='object')for(const k of Object.keys(o).slice(-36)){const f=o[k];if(!/^(\d{4}-\d{2}|todo)$/.test(k)||!f)continue;r[k]={t:ss(f.t,20),h:String(f.h||'').slice(0,20000),l:arr(f.l).slice(0,80).map(t=>arr(t).slice(0,800).map(n=>Math.max(0,Math.min(300,Math.round(+n)||0))))}}return r};
+const cleanFirmas=o=>{const r={};if(o&&typeof o==='object')for(const k of Object.keys(o).slice(-36)){const f=o[k];if(!/^(\d{4}-\d{2}|todo)$/.test(k)||!f)continue;r[k]={t:ss(f.t,20),h:String(f.h||'').replace(/[^0-9: |-]/g,'').slice(0,20000),l:arr(f.l).slice(0,80).map(t=>arr(t).slice(0,800).map(n=>Math.max(0,Math.min(300,Math.round(+n)||0))))}}return r};
 function firmar(c,w,mes){
  const per=mes==='todo'?'':mes,fs=delMes(w,per);if(!fs.length){showBar('No hay jornales que firmar','Vale',()=>{},6000);return}
  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:999;background:#fff;color:#111;overflow:auto;padding:16px;padding-top:max(16px,env(safe-area-inset-top))';
