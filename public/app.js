@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v33 · 29 dic 2026';
+const APP_V='v34 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -522,7 +522,7 @@ function fichHtml(w){
  <button class="btn" style="width:100%;margin-top:8px" data-a="addhm" data-id="${id}">Guardar horas</button></div></details>`;
 }
 // Estado de la firma de un día, para mostrarlo al lado.
-const estadoDia=(w,d)=>{const mes=d.slice(0,7),regs=delMes(w,mes).filter(f=>f.date===d),ok=firmados(w,mes).filter(f=>f.date===d);return regs.length&&ok.length===regs.length?'✅ Firmado el '+w.firmas[mes].t:'✍️ Sin firmar'};
+const estadoDia=(w,d)=>{const mes=d.slice(0,7),f=firmaDe(w,mes),l=filasFirma(w,mes).filter(x=>x.date===d);if(!f||!l.length)return '✍️ Sin firmar';const c=l.find(x=>x.cambio);return c?'⚠️ '+c.cambio:'✅ Firmado el '+f.t};
 function diasHtml(w){
  const id=w.id,dp=w.dp||{},filas=[];
  for(const d of [...w.days].sort().reverse()){const l=(w.fich||[]).filter(f=>f.date===d);(l.length?l:[{id:'',date:d}]).forEach(f=>filas.push(f))}
@@ -538,15 +538,21 @@ const mesSel=()=>fiMes||today().slice(0,7);
 const delMes=(w,mes)=>{const fs=(w.fich||[]).filter(f=>f.date.startsWith(mes)),dias=w.days.filter(d=>d.startsWith(mes)&&!fs.some(f=>f.date===d));return [...fs,...dias.map(d=>({date:d}))].sort((x,y)=>(x.date+(x.e||'')).localeCompare(y.date+(y.e||'')))};
 // Huella de lo firmado: si cambian días u horas, la firma deja de valer.
 const clave=f=>[f.date,f.e||'',f.s||'',f.p||0].join(' ');
-const huella=(w,mes)=>delMes(w,mes).map(clave).join('|');
-// Días del mes que siguen igual que cuando se firmaron.
-const firmados=(w,mes)=>{const f=(w.firmas||{})[mes];if(!f)return [];const v=new Set(f.h.split('|'));return delMes(w,mes).filter(x=>v.has(clave(x)))};
-const firmaOk=(w,mes)=>{const f=(w.firmas||{})[mes];return f&&f.h===huella(w,mes)?f:null};
-const cleanFirmas=o=>{const r={};if(o&&typeof o==='object')for(const k of Object.keys(o).slice(-36)){const f=o[k];if(!/^\d{4}-\d{2}$/.test(k)||!f)continue;r[k]={t:ss(f.t,20),h:String(f.h||'').slice(0,8000),l:arr(f.l).slice(0,80).map(t=>arr(t).slice(0,800).map(n=>Math.max(0,Math.min(300,Math.round(+n)||0))))}}return r};
+const huella=(w,per)=>delMes(w,per).map(clave).join('|');
+// Firma que vale para un mes: la del propio mes o, si no, la de la temporada.
+const firmaDe=(w,mes)=>{const f=w.firmas||{};return f[mes]||(f.todo&&f.todo.h.split('|').some(k=>k.startsWith(mes))?f.todo:null)};
+const mesesDe=w=>[...new Set([...w.days.map(d=>d.slice(0,7)),...Object.values(w.firmas||{}).flatMap(f=>f.h.split('|').map(k=>k.slice(0,7)))])].filter(Boolean).sort();
+const horasFirm=k=>{const [,e,s,p]=k.split(' ');return (e||'-')+' a '+(s||'-')+(+p?', descanso '+p+' min':'')};
+// Filas de un mes: lo firmado, lo cambiado después (marcado) y lo borrado. Lo nunca firmado no sale.
+const filasFirma=(w,mes)=>{const f=firmaDe(w,mes);if(!f)return [];const keys=f.h.split('|').filter(k=>k.startsWith(mes)),ok=new Set(keys),cur_=delMes(w,mes);
+ const filas=cur_.filter(x=>ok.has(clave(x))||keys.some(k=>k.startsWith(x.date))).map(x=>ok.has(clave(x))?x:{...x,cambio:'Modificado después de firmar. Firmado: '+keys.filter(k=>k.startsWith(x.date)).map(horasFirm).join(' / ')});
+ for(const d of new Set(keys.map(k=>k.slice(0,10))))if(!cur_.some(x=>x.date===d))filas.push({date:d,borrado:1,cambio:'Borrado después de firmar. Firmado: '+keys.filter(k=>k.startsWith(d)).map(horasFirm).join(' / ')});
+ return filas.sort((a,b)=>(a.date+(a.e||'')).localeCompare(b.date+(b.e||'')))};
+const cleanFirmas=o=>{const r={};if(o&&typeof o==='object')for(const k of Object.keys(o).slice(-36)){const f=o[k];if(!/^(\d{4}-\d{2}|todo)$/.test(k)||!f)continue;r[k]={t:ss(f.t,20),h:String(f.h||'').slice(0,20000),l:arr(f.l).slice(0,80).map(t=>arr(t).slice(0,800).map(n=>Math.max(0,Math.min(300,Math.round(+n)||0))))}}return r};
 function firmar(c,w,mes){
- const fs=delMes(w,mes);if(!fs.length){showBar('Ese mes no tiene jornales que firmar','Vale',()=>{},6000);return}
+ const per=mes==='todo'?'':mes,fs=delMes(w,per);if(!fs.length){showBar('No hay jornales que firmar','Vale',()=>{},6000);return}
  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:999;background:#fff;color:#111;overflow:auto;padding:16px;padding-top:max(16px,env(safe-area-inset-top))';
- o.innerHTML=`<h2 style="margin:0 0 4px">${esc(w.name)}</h2><p style="margin:0 0 8px">Registro de jornada ${mes.slice(5)}/${mes.slice(0,4)}. Revisa antes de firmar:</p>
+ o.innerHTML=`<h2 style="margin:0 0 4px">${esc(w.name)}</h2><p style="margin:0 0 8px">Registro de jornada ${mes==='todo'?'de toda la temporada':mes.slice(5)+'/'+mes.slice(0,4)}. Revisa antes de firmar:</p>
  <div style="max-height:35vh;overflow:auto;border:1px solid #ccc;padding:8px;font-size:14px">${fs.map(f=>`<div>${fLarga(f.date)} · ${f.e||'-'} a ${f.s||'-'}${f.p?' · descanso '+f.p+' min':''} · ${f.e&&f.s?hm(mins(f)):f.e?'sin salida':'sin fichaje'}</div>`).join('')}<b>Total: ${hm(fs.reduce((s,f)=>s+mins(f),0))}</b></div>
  <p style="margin:10px 0 4px">Firma aquí con el dedo:</p><canvas width="300" height="150" style="width:100%;max-width:600px;aspect-ratio:2/1;border:2px dashed #555;touch-action:none;background:#fff"></canvas>
  <div class="row" style="margin-top:10px"><button class="btn" data-k="ok">Guardar firma</button><button class="btn o" data-k="del">Borrar</button><button class="btn o" data-k="no">Cancelar</button></div>`;
@@ -559,34 +565,37 @@ function firmar(c,w,mes){
  o.onclick=e=>{const k=e.target.dataset.k;if(!k)return;
   if(k==='del'){l=[];g.clearRect(0,0,300,150);return}
   if(k==='ok'){if(l.reduce((s,t)=>s+t.length,0)<20){showBar('Falta la firma','Vale',()=>{},4000);return}
-   const act=cur(),wk=act.workers.find(x=>x.id===w.id);if(wk){wk.firmas=wk.firmas||{};wk.firmas[mes]={t:fLarga(today())+' '+ahora(),h:huella(wk,mes),l};save();render()}}
+   const act=cur(),wk=act.workers.find(x=>x.id===w.id);if(wk){wk.firmas=wk.firmas||{};if(mes==='todo')wk.firmas={};wk.firmas[mes]={t:fLarga(today())+' '+ahora(),h:huella(wk,per),l};save();render()}}
   o.remove()};
 }
+const estadoFirma=(w,mes)=>{const l=filasFirma(w,mes);if(!l.length)return '';const n=l.filter(f=>f.cambio).length;return n?' · ⚠️ '+n+' con cambios':' · ✅ firmado'};
 const fichCard=()=>{const c=cur(),mes=mesSel();return `<div class="card"><h2>📄 PDF para la gestoría</h2><label>Mes<input type="month" id="fi-mes" value="${mes}"></label>
- ${c.workers.map(w=>`<div class="kv"><span>${esc(w.name)}${firmaOk(w,mes)?' · ✅ firmado':(w.firmas||{})[mes]?' · ⚠️ '+(delMes(w,mes).length-firmados(w,mes).length)+' sin firmar':''}</span><button class="btn o" data-a="firmar" data-id="${w.id}">✍️ Firmar</button></div>`).join('')}
- <button class="btn" style="width:100%;margin-top:8px" data-a="pdffi">Descargar registro de jornada</button></div>`};
+ ${c.workers.map(w=>`<div style="padding:8px 0"><div><b>${esc(w.name)}</b>${estadoFirma(w,mes)}</div><div class="row" style="margin-top:6px"><button class="btn o" data-a="firmar" data-id="${w.id}">✍️ Firmar mes</button><button class="btn o" data-a="firmart" data-id="${w.id}">✍️ Firmar temporada</button></div></div>`).join('')}
+ <button class="btn" style="width:100%;margin-top:8px" data-a="pdffi">Descargar el mes</button><button class="btn o" style="width:100%;margin-top:8px" data-a="pdfte">Descargar toda la temporada</button></div>`};
 function preguntarPdf(c,mes){
- const con=c.workers.filter(w=>firmados(w,mes).length);
- if(!con.length){showBar('No hay días firmados en ese mes. Firma primero.','Vale',()=>{},6000);return}
+ const mesesPdf=w=>mes==='todo'?mesesDe(w):[mes];
+ const con=c.workers.filter(w=>mesesPdf(w).some(m=>filasFirma(w,m).length));
+ if(!con.length){showBar('No hay nada firmado. Firma primero.','Vale',()=>{},6000);return}
  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
  o.innerHTML=`<div class="card" style="width:100%;max-width:360px;max-height:80vh;overflow:auto;margin:0"><h2>¿Qué trabajador quieres exportar?</h2>${con.map(w=>`<button class="btn" style="width:100%;margin-bottom:8px" data-w="${w.id}">${esc(w.name)}</button>`).join('')}${con.length>1?'<button class="btn o" style="width:100%;margin-bottom:8px" data-w="*">Todos</button>':''}<button class="btn o" style="width:100%" data-w="">Cancelar</button></div>`;
  o.onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;o.remove();if(b.dataset.w)pdfFichajes(c,mes,b.dataset.w)};
  document.body.appendChild(o);
 }
 function pdfFichajes(c,mes,quien){
- const b=[],[an,me]=mes.split('-');let n=0;
- for(const w of c.workers.filter(w=>quien==='*'||w.id===quien)){
-  const filas=firmados(w,mes);
-  if(!filas.length)continue;
+ const b=[];let n=0;
+ for(const w of c.workers.filter(w=>quien==='*'||w.id===quien))for(const m1 of mes==='todo'?mesesDe(w):[mes]){
+  const filas=filasFirma(w,m1);if(!filas.length)continue;
+  const firma=firmaDe(w,m1),vivas=filas.filter(f=>!f.borrado),[an,me]=m1.split('-');
   if(n++)b.push(['\f']);
-  b.push(['Registro de jornada - '+me+'/'+an,16,1],['Empresa o titular: '+(c.titular||'(sin anotar)')],['Explotación: '+([...new Set(filas.map(f=>(w.dp||{})[f.date]).filter(Boolean))].join(', ')||c.finca||'(sin anotar)')],['Trabajador: '+w.name,11,1,8],['DNI/NIE: '+(w.dni||'(sin anotar)')],['Nº de la Seguridad Social: '+(w.naf||'(sin anotar)')],[['Fecha','Entrada','Salida','Descanso','Horas','Pedazo'],10,1,10]);
+  b.push(['Registro de jornada - '+me+'/'+an,16,1],['Empresa o titular: '+(c.titular||'(sin anotar)')],['Explotación: '+([...new Set(vivas.map(f=>(w.dp||{})[f.date]).filter(Boolean))].join(', ')||c.finca||'(sin anotar)')],['Trabajador: '+w.name,11,1,8],['DNI/NIE: '+(w.dni||'(sin anotar)')],['Nº de la Seguridad Social: '+(w.naf||'(sin anotar)')],[['Fecha','Entrada','Salida','Descanso','Horas','Pedazo'],10,1,10]);
   let tot=0;
-  filas.forEach(f=>{const m=mins(f);tot+=m;b.push([[fLarga(f.date),f.e||'-',f.s||'-',f.p?f.p+' min':'-',f.e&&f.s?hm(m):(f.e?'sin salida':'sin fichaje'),String((w.dp||{})[f.date]||'-').slice(0,24)]])});
-  b.push([`Días: ${new Set(filas.map(f=>f.date)).size} - Total de horas fichadas: ${hm(tot)}`,11,1,10],['Firma del trabajador: (firmado en el móvil el '+w.firmas[mes].t+')',10,0,20]);
-  b.push([{trazos:w.firmas[mes].l}],['Firma del titular:',10,0,20]);
+  filas.forEach(f=>{if(f.borrado){b.push([fLarga(f.date)+' - '+f.cambio,9]);return}const m=mins(f);tot+=m;b.push([[fLarga(f.date),f.e||'-',f.s||'-',f.p?f.p+' min':'-',f.e&&f.s?hm(m):(f.e?'sin salida':'sin fichaje'),String((w.dp||{})[f.date]||'-').slice(0,24)]]);if(f.cambio)b.push(['* '+f.cambio,8])});
+  b.push([`Días: ${new Set(vivas.map(f=>f.date)).size} - Total de horas: ${hm(tot)}`,11,1,10]);
+  if(filas.some(f=>f.cambio))b.push(['Atención: los días marcados se cambiaron después de la firma. El trabajador firmó las horas que se indican como "Firmado".',9]);
+  b.push(['Firma del trabajador: (firmado en el móvil el '+firma.t+(firma===(w.firmas||{}).todo?', firma de temporada':'')+')',10,0,20],[{trazos:firma.l}],['Firma del titular:',10,0,20]);
  }
  if(!n)return false;
- bajarPdf(hacerPdf(b,'Generado el '+fLarga(today())+' · Gestión del Campo'),'jornada_'+mes+(quien==='*'?'':'_'+(c.workers.find(w=>w.id===quien)||{name:''}).name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\W+/g,'-'))+'.pdf');return true;
+ bajarPdf(hacerPdf(b,'Generado el '+fLarga(today())+' · Gestión del Campo'),'jornada_'+(mes==='todo'?'temporada':mes)+(quien==='*'?'':'_'+(c.workers.find(w=>w.id===quien)||{name:''}).name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\W+/g,'-'))+'.pdf');return true;
 }
 function bajarPdf(bytes,nombre){const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),el=document.createElement('a');el.href=url;el.download=nombre;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 function workerCard(c,w){const id=w.id,dp=w.dp||{},pg=w.pagos||[];
@@ -930,6 +939,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   w.fich=w.fich||[];const abierto=w.fich.find(f=>f.date===d&&!f.s),dat={date:d,e,s:sal,p:Math.max(0,num(val('hp-'+id)))};
   if(abierto)Object.assign(abierto,dat);else w.fich.push({id:uid(),...dat});if(!w.days.includes(d))w.days.push(d);const pp=val('hpd-'+id);if(pp){w.dp=w.dp||{};w.dp[d]=pp;lastParcel=pp}save();render();showBar('Horas guardadas del '+fLarga(d),'Vale',()=>{},4000);return}
  if(a==='firmar'){const w=c.workers.find(x=>x.id===id);if(w)firmar(c,w,mesSel());return}
+ if(a==='firmart'){const w=c.workers.find(x=>x.id===id);if(w)firmar(c,w,'todo');return}
+ if(a==='pdfte'){preguntarPdf(c,'todo');return}
  if(a==='pdffi'){preguntarPdf(c,val('fi-mes')||today().slice(0,7));return}
  if(a==='addd'){const w=c.workers.find(x=>x.id===id),d=val('d-'+id)||today(),pp=val('dp-'+id);lastDate=d;lastParcel=pp;if(!w.days.includes(d))w.days.push(d);w.dp=w.dp||{};if(pp)w.dp[d]=pp;else delete w.dp[d];save();render();return}
  if(a==='addpg'){const w=c.workers.find(x=>x.id===id),am=num(val('pa-'+id));if(!w)return;if(!(am>0)){focusId('pa-'+id);return}
