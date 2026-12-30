@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v31 · 29 dic 2026';
+const APP_V='v33 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -312,7 +312,7 @@ function calcMap(){const c=cur(),r=calc(c),m={};
  m.tkg=fm(r.kg);m.pacT=eur(r.pac);m.tab=eur(sum(c.abonos,a=>a.amount));m.tsac=fm(sum(c.abonos,a=>a.sacos));c.abonos.forEach(a=>m['ol:'+a.id]=fm(c.olivos[a.parcel]||0));m.fd=String(c.fuera.length);m.fp=eur(sum(c.fuera,f=>f.amount));m.tlit=fm(sum(c.kilos,k=>k.kg*k.rend/100));m.gall=eur(r.gas);
  c.kilos.forEach(k=>m['lit:'+k.id]=k.rend?fm(k.kg*k.rend/100):'—');
  let tpg=0,tpe=0;
- c.workers.forEach(w=>{m['wd:'+w.id]=String(w.days.length);m['wc:'+w.id]=(c.jornal?eur(w.days.length*c.jornal):'')+(w.ss?' · SS '+eur(ssSum(c,w)):'');
+ c.workers.forEach(w=>{m['wd:'+w.id]=String(w.days.length);w.days.forEach(d=>{m['fd:'+w.id+':'+d]=estadoDia(w,d)});m['wc:'+w.id]=(c.jornal?eur(w.days.length*c.jornal):'')+(w.ss?' · SS '+eur(ssSum(c,w)):'');
   const pg=sum(w.pagos||[],x=>x.amount),pen=w.days.length*c.jornal-pg;tpg+=pg;if(c.jornal&&pen>0)tpe+=pen;
   m['wpag:'+w.id]=eur(pg);m['wpen:'+w.id]=!c.jornal?'—':Math.abs(pen)<0.005?'✅ Al día':pen>0?eur(pen):eur(-pen)+' pagado de más'});
  m.tpag=eur(tpg);m.tpen=c.jornal?eur(tpe):'—';
@@ -514,23 +514,33 @@ const mins=f=>{if(!f.e||!f.s)return 0;const m=h=>+h.slice(0,2)*60 + +h.slice(3);
 const hm=m=>Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min';
 const cleanFich=a=>arr(a).map(f=>({id:sid(f&&f.id),date:sd(f&&f.date),e:sh(f&&f.e),s:sh(f&&f.s),p:Math.max(0,sn(f&&f.p)||0)}));
 function fichHtml(w){
- const l=w.fich||[],ab=l.find(f=>f.date===today()&&f.e&&!f.s),id=w.id;
- const inp=(f,k,t,v)=>`<input type="${t}" data-fi="${k}" data-id="${id}" data-r="${f.id}" value="${esc(v)}">`;
- return `<div class="row" style="margin:8px 0"><button class="btn${ab?' o':''}" data-a="fin" data-id="${id}"${ab?' disabled':''}>🟢 Entrada</button><button class="btn${ab?'':' o'}" data-a="fout" data-id="${id}"${ab?'':' disabled'}>🔴 Salida</button></div>
- ${ab?`<p class="mu" style="margin:0 0 8px">Entrada a las ${ab.e}</p>`:''}
- <details class="tm" data-od="hm${id}"${od('hm'+id)}><summary>✏️ Poner horas a mano</summary><div>
- <div class="g"><label>Día<input type="date" id="hd-${id}" value="${today()}"></label><label>Descanso (min)<input type="number" inputmode="numeric" id="hp-${id}"></label><label>Entrada<input type="time" id="he-${id}"></label><label>Salida<input type="time" id="hs-${id}"></label><label>Pedazo<select id="hpd-${id}">${parcelOpts(cur(),lastParcel,'Sin pedazo')}</select></label></div>
- <button class="btn" style="width:100%;margin-top:8px" data-a="addhm" data-id="${id}">Guardar horas</button></div></details>
- <details class="tm" data-od="fi${id}"${od('fi'+id)}><summary>🕒 Fichajes (${l.length}) y datos para la gestoría</summary><div>
- <div class="g"><label>DNI / NIE<input data-t="w" data-id="${id}" data-f="dni" maxlength="15" value="${esc(w.dni||'')}"></label><label>Nº Seguridad Social<input data-t="w" data-id="${id}" data-f="naf" maxlength="20" value="${esc(w.naf||'')}"></label></div>
- ${[...l].sort((a,b)=>a.date<b.date?1:-1).slice(0,40).map(f=>`<div class="g" style="margin-top:10px"><label>Fecha${inp(f,'date','date',f.date)}</label><label>Descanso (min)${inp(f,'p','number',f.p||'')}</label><label>Entrada${inp(f,'e','time',f.e)}</label><label>Salida${inp(f,'s','time',f.s)}</label></div><button class="btn d" data-a="delfi" data-id="${id}" data-r="${f.id}" style="margin-top:6px">Borrar fichaje</button>`).join('')}</div></details>`;
+ const id=w.id;
+ return `<details class="tm" data-od="hm${id}"${od('hm'+id)}><summary>✏️ Poner horas a mano</summary><div>
+ <div class="g"><label>DNI / NIE<input data-t="w" data-id="${id}" data-f="dni" maxlength="15" value="${esc(w.dni||'')}"></label><label>Nº Seguridad Social<input data-t="w" data-id="${id}" data-f="naf" maxlength="20" value="${esc(w.naf||'')}"></label>
+ <label>Día<input type="date" id="hd-${id}" value="${today()}"></label><label>Pedazo<select id="hpd-${id}">${parcelOpts(cur(),lastParcel,'Sin pedazo')}</select></label>
+ <label>Entrada<input type="time" id="he-${id}"></label><label>Salida<input type="time" id="hs-${id}"></label><label>Descanso (min)<input type="number" inputmode="numeric" id="hp-${id}"></label></div>
+ <button class="btn" style="width:100%;margin-top:8px" data-a="addhm" data-id="${id}">Guardar horas</button></div></details>`;
+}
+// Estado de la firma de un día, para mostrarlo al lado.
+const estadoDia=(w,d)=>{const mes=d.slice(0,7),regs=delMes(w,mes).filter(f=>f.date===d),ok=firmados(w,mes).filter(f=>f.date===d);return regs.length&&ok.length===regs.length?'✅ Firmado el '+w.firmas[mes].t:'✍️ Sin firmar'};
+function diasHtml(w){
+ const id=w.id,dp=w.dp||{},filas=[];
+ for(const d of [...w.days].sort().reverse()){const l=(w.fich||[]).filter(f=>f.date===d);(l.length?l:[{id:'',date:d}]).forEach(f=>filas.push(f))}
+ const fila=f=>{const d=f.date,inp=(k,t,v)=>`<input type="${t}" data-fi="${k}" data-id="${id}" data-r="${f.id}" data-d="${d}" value="${esc(v||'')}">`;
+  return `<div style="border-top:1px solid rgba(127,127,127,.3);padding:8px 0"><div class="row" style="justify-content:space-between;align-items:center"><b>${fdate(d)}${dp[d]?' · '+esc(dp[d]):''}</b><button class="x" data-a="deld" data-id="${id}" data-d="${d}">✕</button></div>
+  <div class="mu" style="font-size:13px" data-calc="fd:${id}:${d}">${estadoDia(w,d)}</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr .8fr;gap:6px;margin-top:4px"><label>Entrada${inp('e','time',f.e)}</label><label>Salida${inp('s','time',f.s)}</label><label>Descanso${inp('p','number',f.p)}</label></div></div>`};
+ return `<div style="margin-top:8px">${filas.slice(0,7).map(fila).join('')}${filas.length>7?`<details class="tm" data-od="ds${id}"${od('ds'+id)}><summary>Ver días anteriores (${filas.length-7})</summary><div>${filas.slice(7).map(fila).join('')}</div></details>`:''}</div>`;
 }
 /* ---- Firma del trabajador con el dedo ---- */
 let fiMes='';
 const mesSel=()=>fiMes||today().slice(0,7);
 const delMes=(w,mes)=>{const fs=(w.fich||[]).filter(f=>f.date.startsWith(mes)),dias=w.days.filter(d=>d.startsWith(mes)&&!fs.some(f=>f.date===d));return [...fs,...dias.map(d=>({date:d}))].sort((x,y)=>(x.date+(x.e||'')).localeCompare(y.date+(y.e||'')))};
 // Huella de lo firmado: si cambian días u horas, la firma deja de valer.
-const huella=(w,mes)=>delMes(w,mes).map(f=>[f.date,f.e||'',f.s||'',f.p||0].join(' ')).join('|');
+const clave=f=>[f.date,f.e||'',f.s||'',f.p||0].join(' ');
+const huella=(w,mes)=>delMes(w,mes).map(clave).join('|');
+// Días del mes que siguen igual que cuando se firmaron.
+const firmados=(w,mes)=>{const f=(w.firmas||{})[mes];if(!f)return [];const v=new Set(f.h.split('|'));return delMes(w,mes).filter(x=>v.has(clave(x)))};
 const firmaOk=(w,mes)=>{const f=(w.firmas||{})[mes];return f&&f.h===huella(w,mes)?f:null};
 const cleanFirmas=o=>{const r={};if(o&&typeof o==='object')for(const k of Object.keys(o).slice(-36)){const f=o[k];if(!/^\d{4}-\d{2}$/.test(k)||!f)continue;r[k]={t:ss(f.t,20),h:String(f.h||'').slice(0,8000),l:arr(f.l).slice(0,80).map(t=>arr(t).slice(0,800).map(n=>Math.max(0,Math.min(300,Math.round(+n)||0))))}}return r};
 function firmar(c,w,mes){
@@ -553,11 +563,11 @@ function firmar(c,w,mes){
   o.remove()};
 }
 const fichCard=()=>{const c=cur(),mes=mesSel();return `<div class="card"><h2>📄 PDF para la gestoría</h2><label>Mes<input type="month" id="fi-mes" value="${mes}"></label>
- ${c.workers.map(w=>`<div class="kv"><span>${esc(w.name)}${firmaOk(w,mes)?' · ✅ firmado':(w.firmas||{})[mes]?' · ⚠️ cambió, firmar de nuevo':''}</span><button class="btn o" data-a="firmar" data-id="${w.id}">✍️ Firmar</button></div>`).join('')}
+ ${c.workers.map(w=>`<div class="kv"><span>${esc(w.name)}${firmaOk(w,mes)?' · ✅ firmado':(w.firmas||{})[mes]?' · ⚠️ '+(delMes(w,mes).length-firmados(w,mes).length)+' sin firmar':''}</span><button class="btn o" data-a="firmar" data-id="${w.id}">✍️ Firmar</button></div>`).join('')}
  <button class="btn" style="width:100%;margin-top:8px" data-a="pdffi">Descargar registro de jornada</button></div>`};
 function preguntarPdf(c,mes){
- const con=c.workers.filter(w=>delMes(w,mes).length);
- if(!con.length){showBar('No hay jornales ni fichajes en ese mes','Vale',()=>{},6000);return}
+ const con=c.workers.filter(w=>firmados(w,mes).length);
+ if(!con.length){showBar('No hay días firmados en ese mes. Firma primero.','Vale',()=>{},6000);return}
  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
  o.innerHTML=`<div class="card" style="width:100%;max-width:360px;max-height:80vh;overflow:auto;margin:0"><h2>¿Qué trabajador quieres exportar?</h2>${con.map(w=>`<button class="btn" style="width:100%;margin-bottom:8px" data-w="${w.id}">${esc(w.name)}</button>`).join('')}${con.length>1?'<button class="btn o" style="width:100%;margin-bottom:8px" data-w="*">Todos</button>':''}<button class="btn o" style="width:100%" data-w="">Cancelar</button></div>`;
  o.onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;o.remove();if(b.dataset.w)pdfFichajes(c,mes,b.dataset.w)};
@@ -566,14 +576,14 @@ function preguntarPdf(c,mes){
 function pdfFichajes(c,mes,quien){
  const b=[],[an,me]=mes.split('-');let n=0;
  for(const w of c.workers.filter(w=>quien==='*'||w.id===quien)){
-  const fs=(w.fich||[]).filter(f=>f.date.startsWith(mes)),dias=w.days.filter(d=>d.startsWith(mes)&&!fs.some(f=>f.date===d));
-  if(!fs.length&&!dias.length)continue;
+  const filas=firmados(w,mes);
+  if(!filas.length)continue;
   if(n++)b.push(['\f']);
-  b.push(['Registro de jornada - '+me+'/'+an,16,1],['Empresa o titular: '+(c.titular||'(sin anotar)')],['Explotación: '+([...new Set([...fs.map(f=>f.date),...dias].map(d=>(w.dp||{})[d]).filter(Boolean))].join(', ')||c.finca||'(sin anotar)')],['Trabajador: '+w.name,11,1,8],['DNI/NIE: '+(w.dni||'(sin anotar)')],['Nº de la Seguridad Social: '+(w.naf||'(sin anotar)')],[['Fecha','Entrada','Salida','Descanso','Horas','Pedazo'],10,1,10]);
+  b.push(['Registro de jornada - '+me+'/'+an,16,1],['Empresa o titular: '+(c.titular||'(sin anotar)')],['Explotación: '+([...new Set(filas.map(f=>(w.dp||{})[f.date]).filter(Boolean))].join(', ')||c.finca||'(sin anotar)')],['Trabajador: '+w.name,11,1,8],['DNI/NIE: '+(w.dni||'(sin anotar)')],['Nº de la Seguridad Social: '+(w.naf||'(sin anotar)')],[['Fecha','Entrada','Salida','Descanso','Horas','Pedazo'],10,1,10]);
   let tot=0;
-  [...fs,...dias.map(d=>({date:d}))].sort((x,y)=>(x.date+(x.e||'')).localeCompare(y.date+(y.e||''))).forEach(f=>{const m=mins(f);tot+=m;b.push([[fLarga(f.date),f.e||'-',f.s||'-',f.p?f.p+' min':'-',f.e&&f.s?hm(m):(f.e?'sin salida':'sin fichaje'),String((w.dp||{})[f.date]||'-').slice(0,24)]])});
-  b.push([`Días: ${new Set([...fs.map(f=>f.date),...dias]).size} - Total de horas fichadas: ${hm(tot)}`,11,1,10],['Firma del trabajador:'+(firmaOk(w,mes)?' (firmado en el móvil el '+firmaOk(w,mes).t+')':''),10,0,20]);
-  b.push(firmaOk(w,mes)?[{trazos:firmaOk(w,mes).l}]:['',10,0,60],['Firma del titular:',10,0,20]);
+  filas.forEach(f=>{const m=mins(f);tot+=m;b.push([[fLarga(f.date),f.e||'-',f.s||'-',f.p?f.p+' min':'-',f.e&&f.s?hm(m):(f.e?'sin salida':'sin fichaje'),String((w.dp||{})[f.date]||'-').slice(0,24)]])});
+  b.push([`Días: ${new Set(filas.map(f=>f.date)).size} - Total de horas fichadas: ${hm(tot)}`,11,1,10],['Firma del trabajador: (firmado en el móvil el '+w.firmas[mes].t+')',10,0,20]);
+  b.push([{trazos:w.firmas[mes].l}],['Firma del titular:',10,0,20]);
  }
  if(!n)return false;
  bajarPdf(hacerPdf(b,'Generado el '+fLarga(today())+' · Gestión del Campo'),'jornada_'+mes+(quien==='*'?'':'_'+(c.workers.find(w=>w.id===quien)||{name:''}).name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\W+/g,'-'))+'.pdf');return true;
@@ -593,7 +603,7 @@ function workerCard(c,w){const id=w.id,dp=w.dp||{},pg=w.pagos||[];
  ${pg.length?`<div style="margin-top:10px">${[...pg].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).map(x=>`<div class="kv"><span>${fdate(x.date)}</span><b>${eur(x.amount)} <button class="x" data-a="delpg" data-id="${id}" data-p="${x.id}">✕</button></b></div>`).join('')}</div>`:''}</div></details>
  <div class="g" style="margin-top:8px"><label>Día<input type="date" id="d-${id}" value="${lastDate||today()}"></label><label>Pedazo<select id="dp-${id}">${parcelOpts(c,lastParcel,'Sin pedazo')}</select></label></div>
  <button class="btn" style="width:100%;margin-top:8px" data-a="addd" data-id="${id}">Añadir día</button>
- <div class="chips" style="margin-top:8px">${[...w.days].sort().reverse().map(d=>`<span class="chip">${fdate(d)}${dp[d]?' · '+esc(dp[d]):''}<button class="x" data-a="deld" data-id="${id}" data-d="${d}">✕</button></span>`).join('')}</div></div>`}
+ ${diasHtml(w)}</div>`}
 function vJor(){const c=cur();
  return `<div class="stats"><div class="st"><span>Jornales totales</span><b data-calc="dias"></b></div><div class="st"><span>Coste jornales</span><b data-calc="jor"></b></div><div class="st"><span>Pagado</span><b data-calc="tpag"></b></div><div class="st"><span>Pendiente de pagar</span><b data-calc="tpen"></b></div></div>
  ${c.workers.map(w=>workerCard(c,w)).join('')}${c.workers.length?fichCard():''}
@@ -916,11 +926,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   lastDate=val('k-d')||today();lastParcel=val('k-p');
   c.kilos.push({id:uid(),date:lastDate,parcel:lastParcel,kg,sample:val('k-s').trim(),rend:num(val('k-r')),tipo:(lastTipo=val('k-t'))});const pw=psWarn(c,lastParcel,lastDate);save();render();focusId('k-kg');if(pw)showBar('⚠️ Plazo de seguridad hasta el '+fmtD(pw.l),'Vale',()=>{},9000);return}
  if(a==='delk'){c.kilos=c.kilos.filter(x=>x.id!==id);save();render();return}
- if(a==='fin'||a==='fout'||a==='addfi'||a==='delfi'){const w=c.workers.find(x=>x.id===id);if(!w)return;w.fich=w.fich||[];const hoy=today();
-  if(a==='delfi')w.fich=w.fich.filter(f=>f.id!==b.dataset.r);
-  else if(a==='fout'){const f=w.fich.find(f=>f.date===hoy&&f.e&&!f.s);if(f)f.s=ahora()}
-  else{w.fich.push({id:uid(),date:hoy,e:a==='fin'?ahora():'',s:'',p:0});const pp=val('dp-'+id);if(pp){w.dp=w.dp||{};w.dp[hoy]=pp;lastParcel=pp}if(a==='fin'&&!w.days.includes(hoy))w.days.push(hoy)}
-  save();render();return}
  if(a==='addhm'){const w=c.workers.find(x=>x.id===id);if(!w)return;const d=val('hd-'+id),e=val('he-'+id),sal=val('hs-'+id);if(!d||!e){showBar('Pon al menos el día y la hora de entrada','Vale',()=>{},5000);return}
   w.fich=w.fich||[];const abierto=w.fich.find(f=>f.date===d&&!f.s),dat={date:d,e,s:sal,p:Math.max(0,num(val('hp-'+id)))};
   if(abierto)Object.assign(abierto,dat);else w.fich.push({id:uid(),...dat});if(!w.days.includes(d))w.days.push(d);const pp=val('hpd-'+id);if(pp){w.dp=w.dp||{};w.dp[d]=pp;lastParcel=pp}save();render();showBar('Horas guardadas del '+fLarga(d),'Vale',()=>{},4000);return}
@@ -933,7 +938,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   if(!(pen>0.005)){showBar('No hay nada pendiente','Vale',()=>{},4000);return}
   w.pagos=w.pagos||[];w.pagos.push({id:uid(),date:today(),amount:Math.round(pen*100)/100});save();render();return}
  if(a==='delpg'){const w=c.workers.find(x=>x.id===id);if(!w)return;w.pagos=(w.pagos||[]).filter(x=>x.id!==b.dataset.p);save();render();return}
- if(a==='deld'){const w=c.workers.find(x=>x.id===id);w.days=w.days.filter(x=>x!==b.dataset.d);if(w.dp)delete w.dp[b.dataset.d];save();render();return}
+ if(a==='deld'){const w=c.workers.find(x=>x.id===id);w.days=w.days.filter(x=>x!==b.dataset.d);w.fich=(w.fich||[]).filter(f=>f.date!==b.dataset.d);if(w.dp)delete w.dp[b.dataset.d];save();render();return}
  if(a==='addw'){const n=val('nw').trim();if(!n){focusId('nw');return}c.workers.push({id:uid(),name:n,days:[],dp:{},pagos:[]});save();render();focusId('nw');return}
  if(a==='delw'){if(was!=='w'+id){armed='w'+id;render();return}c.workers=c.workers.filter(x=>x.id!==id);save();render();return}
  if(a==='addg'){const am=num(val('g-a'));if(!(am>0)){focusId('g-a');return}
@@ -962,7 +967,7 @@ document.addEventListener('change',e=>{const t=e.target,c=cur();
  if(t.id==='pin-m'){const o=pinGet();if(o){o.m=+t.value||0;pinPut(o)}return}
  if(t.id==='bk-f'){const f=t.files&&t.files[0];if(!f)return;if(f.size>5e6){$('#msg').textContent='Ese archivo es demasiado grande para ser una copia.';return}const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||!Array.isArray(o.camps)||!o.camps.length)throw 0;const ok=S.known,od=S.dels;S=o;cleanS();S.known=ok;S.dels=od;S.camps.forEach(x=>{norm(x);x.upd=Date.now()});if(!S.camps.some(x=>x.id===S.cur))S.cur=S.camps[0].id;save();render();$('#msg').textContent='Copia cargada correctamente.'}catch(err){$('#msg').textContent='No he podido leer ese archivo. Revisa que sea una copia válida.'}};r.readAsText(f);return}
  if(t.id==='fi-mes'){fiMes=t.value;render();return}
- if(t.dataset.fi){const w=c.workers.find(x=>x.id===t.dataset.id),f=w&&(w.fich||[]).find(x=>x.id===t.dataset.r);if(f){const k=t.dataset.fi;f[k]=k==='p'?Math.max(0,num(t.value)):t.value;if(f.date&&f.e&&!w.days.includes(f.date))w.days.push(f.date);save();paint()}return}
+ if(t.dataset.fi){const w=c.workers.find(x=>x.id===t.dataset.id);if(!w)return;w.fich=w.fich||[];const d=t.dataset.d,k=t.dataset.fi;let f=w.fich.find(x=>x.id===t.dataset.r)||(!t.dataset.r&&w.fich.find(x=>x.date===d));if(!f){f={id:uid(),date:d,e:'',s:'',p:0};w.fich.push(f)}f[k]=k==='p'?Math.max(0,num(t.value)):t.value;save();paint();return}
  if(t.dataset.ss){const w=c.workers.find(x=>x.id===t.dataset.ss);if(w){w.ss=t.checked;save();render()}return}
  if(t.id==='autoP'){c.autoP=t.checked;if(!c.autoP)PRECIOS.r.forEach(p=>{if(!(c[p[3]]>0))c[p[3]]=p[1]});save();render();return}
  if(t.dataset.t==='ol'){c.olivos[t.dataset.p]=num(t.value);save();paint();return}
