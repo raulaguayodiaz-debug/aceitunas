@@ -1,6 +1,6 @@
 // API de Gestión del Campo: acceso con sesión y campañas guardadas en D1.
 const DIAS = 180, enc = new TextEncoder();
-const json = (d, status = 200, h = {}) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...h } });
+const json = (d, status = 200, h = {}) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...h } });
 const hmac = async (key, txt) => {
   const k = await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return [...new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(txt)))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -224,6 +224,25 @@ async function actualizarSS(env) {
   return { anio, cuota, base };
 }
 
+let tablas; // se crean una sola vez por instancia: menos consultas en cada petición
+const preparar = env => tablas || (tablas = env.DB.batch([
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS campanas (id TEXT PRIMARY KEY, data TEXT NOT NULL)'),
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS fallos (ip TEXT, t INTEGER)'),
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS historial (id TEXT, dia TEXT, data TEXT NOT NULL, PRIMARY KEY (id, dia))')
+]).catch(e => { tablas = null; throw e; }));
+// Antes del primer cambio de cada día guarda cómo estaba la campaña. Se conservan 30 días.
+const guardarCopia = (env, id) => env.DB.batch([
+  env.DB.prepare("INSERT OR IGNORE INTO historial SELECT id, date('now'), data FROM campanas WHERE id=?").bind(id),
+  env.DB.prepare("DELETE FROM historial WHERE dia < date('now','-30 day')")
+]);
+async function copiaDe(env, dia) {
+  const actual = await env.DB.prepare('SELECT id, data FROM campanas').all();
+  const antes = await env.DB.prepare('SELECT id, data FROM historial WHERE dia>=? ORDER BY dia DESC').bind(dia).all();
+  const m = new Map(actual.results.map(r => [r.id, r.data]));
+  for (const r of antes.results) m.set(r.id, r.data); // se queda la más cercana a ese día
+  return [...m.values()].map(d => JSON.parse(d));
+}
+
 export default {
   async scheduled(event, env) {
     if (event.cron === '0 6 * * MON') await actualizarSS(env); else await actualizarPrecios(env);
@@ -244,10 +263,7 @@ export default {
     if (!env.APP_EMAIL || !env.APP_PASSWORD || !env.SESSION_KEY) return json({ error: 'sin-configurar' }, 500);
     const origin = req.headers.get('origin');
     if (origin && origin !== url.origin) return json({ error: 'origen' }, 403);
-    await env.DB.batch([
-      env.DB.prepare('CREATE TABLE IF NOT EXISTS campanas (id TEXT PRIMARY KEY, data TEXT NOT NULL)'),
-      env.DB.prepare('CREATE TABLE IF NOT EXISTS fallos (ip TEXT, t INTEGER)')
-    ]);
+    await preparar(env);
     if (p === '/api/login' && req.method === 'POST') {
       const ip = req.headers.get('cf-connecting-ip') || '-', desde = Date.now() - 15 * 60000;
       const n = await env.DB.prepare('SELECT COUNT(*) n FROM fallos WHERE ip=? AND t>?').bind(ip, desde).first('n');
@@ -273,12 +289,23 @@ export default {
       try { return json({ ok: true, ...(await actualizarSS(env)) }); }
       catch (e) { return json({ ok: false, error: e.message }, 502); }
     }
+    if (p === '/api/copias') {
+      const { results } = await env.DB.prepare('SELECT DISTINCT dia FROM historial ORDER BY dia DESC').all();
+      return json(results.map(r => `${url.origin}/api/copia?dia=${r.dia}`));
+    }
+    if (p === '/api/copia') {
+      const dia = url.searchParams.get('dia') || '';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return json({ error: 'dia' }, 400);
+      const camps = await copiaDe(env, dia);
+      return json({ cur: camps[0] && camps[0].id, camps }, 200, { 'content-disposition': `attachment; filename="copia_${dia}.json"` });
+    }
     if (p === '/api/campanas' && req.method === 'GET') {
       const { results } = await env.DB.prepare('SELECT data FROM campanas').all();
       return json(results.map(r => JSON.parse(r.data)));
     }
     const m = p.match(/^\/api\/campanas\/([\w-]{1,64})$/);
     if (m && req.method === 'DELETE') {
+      await guardarCopia(env, m[1]);
       await env.DB.prepare('DELETE FROM campanas WHERE id=?').bind(m[1]).run();
       return json({});
     }
@@ -287,6 +314,7 @@ export default {
       if (enc.encode(txt).length > 1_000_000) return json({ error: 'grande' }, 413);
       let c; try { c = JSON.parse(txt); } catch { return json({ error: 'json' }, 400); }
       if (!c || c.id !== m[1]) return json({ error: 'datos' }, 400);
+      await guardarCopia(env, m[1]);
       await env.DB.prepare('INSERT INTO campanas VALUES (?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data').bind(m[1], txt).run();
       return json({});
     }
