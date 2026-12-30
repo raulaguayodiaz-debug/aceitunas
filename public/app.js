@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v34 · 29 dic 2026';
+const APP_V='v36 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -32,7 +32,7 @@ function clean(c){if(!c||typeof c!=='object')return c;
  c.pdata=pd;
  c.workers=arr(c.workers).map(w=>{w=w&&typeof w==='object'?w:{};const dp={};
   if(w.dp&&typeof w.dp==='object')for(const d of Object.keys(w.dp)){const dd=sd(d),p=pnm(w.dp[d]);if(dd&&p)dp[dd]=p}
-  return{id:sid(w.id),name:ss(w.name,60),ss:w.ss===true,dni:ss(w.dni,15),firmas:cleanFirmas(w.firmas),naf:ss(w.naf,20),fich:cleanFich(w.fich),days:[...new Set(arr(w.days).map(sd).filter(Boolean))],dp,pagos:arr(w.pagos).map(x=>{x=cleanRec(x);return{id:sid(x.id),date:x.date||'',amount:sn(x.amount)}})}});
+  return{id:sid(w.id),name:ss(w.name,60),ss:w.ss===true,dni:ss(w.dni,15),nopdf:arr(w.nopdf).map(sd).filter(Boolean).slice(-400),firmas:cleanFirmas(w.firmas),naf:ss(w.naf,20),fich:cleanFich(w.fich),days:[...new Set(arr(w.days).map(sd).filter(Boolean))],dp,pagos:arr(w.pagos).map(x=>{x=cleanRec(x);return{id:sid(x.id),date:x.date||'',amount:sn(x.amount)}})}});
  for(const k of ['kilos','gastos','abonos','fuera','pac','tratas'])c[k]=arr(c[k]).map(cleanRec);
  for(const k of ['titular','finca','cultivos','iteaf'])if(k in c)c[k]=ss(c[k],120);
  return c}
@@ -513,24 +513,16 @@ const sh=v=>/^([01]\d|2[0-3]):[0-5]\d$/.test(v||'')?v:'';
 const mins=f=>{if(!f.e||!f.s)return 0;const m=h=>+h.slice(0,2)*60 + +h.slice(3);return Math.max(0,m(f.s)-m(f.e)-(f.p||0))};
 const hm=m=>Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min';
 const cleanFich=a=>arr(a).map(f=>({id:sid(f&&f.id),date:sd(f&&f.date),e:sh(f&&f.e),s:sh(f&&f.s),p:Math.max(0,sn(f&&f.p)||0)}));
-function fichHtml(w){
- const id=w.id;
- return `<details class="tm" data-od="hm${id}"${od('hm'+id)}><summary>✏️ Poner horas a mano</summary><div>
- <div class="g"><label>DNI / NIE<input data-t="w" data-id="${id}" data-f="dni" maxlength="15" value="${esc(w.dni||'')}"></label><label>Nº Seguridad Social<input data-t="w" data-id="${id}" data-f="naf" maxlength="20" value="${esc(w.naf||'')}"></label>
- <label>Día<input type="date" id="hd-${id}" value="${today()}"></label><label>Pedazo<select id="hpd-${id}">${parcelOpts(cur(),lastParcel,'Sin pedazo')}</select></label>
- <label>Entrada<input type="time" id="he-${id}"></label><label>Salida<input type="time" id="hs-${id}"></label><label>Descanso (min)<input type="number" inputmode="numeric" id="hp-${id}"></label></div>
- <button class="btn" style="width:100%;margin-top:8px" data-a="addhm" data-id="${id}">Guardar horas</button></div></details>`;
-}
 // Estado de la firma de un día, para mostrarlo al lado.
 const estadoDia=(w,d)=>{const mes=d.slice(0,7),f=firmaDe(w,mes),l=filasFirma(w,mes).filter(x=>x.date===d);if(!f||!l.length)return '✍️ Sin firmar';const c=l.find(x=>x.cambio);return c?'⚠️ '+c.cambio:'✅ Firmado el '+f.t};
 function diasHtml(w){
  const id=w.id,dp=w.dp||{},filas=[];
  for(const d of [...w.days].sort().reverse()){const l=(w.fich||[]).filter(f=>f.date===d);(l.length?l:[{id:'',date:d}]).forEach(f=>filas.push(f))}
  const fila=f=>{const d=f.date,inp=(k,t,v)=>`<input type="${t}" data-fi="${k}" data-id="${id}" data-r="${f.id}" data-d="${d}" value="${esc(v||'')}">`;
-  return `<div style="border-top:1px solid rgba(127,127,127,.3);padding:8px 0"><div class="row" style="justify-content:space-between;align-items:center"><b>${fdate(d)}${dp[d]?' · '+esc(dp[d]):''}</b><button class="x" data-a="deld" data-id="${id}" data-d="${d}">✕</button></div>
+  return `<div style="border-top:1px solid rgba(127,127,127,.3);padding:8px 0"><div class="row" style="justify-content:space-between;align-items:center"><b><label style="display:inline-flex;gap:8px;align-items:center;margin:0;color:inherit"><input type="checkbox" data-pdf="${id}" data-d="${d}"${fuera_(w).has(d)?'':' checked'} style="width:22px;height:22px;margin:0"> PDF</label> · ${fdate(d)}${dp[d]?' · '+esc(dp[d]):''}</b><button class="x" data-a="deld" data-id="${id}" data-d="${d}">✕</button></div>
   <div class="mu" style="font-size:13px" data-calc="fd:${id}:${d}">${estadoDia(w,d)}</div>
   <div style="display:grid;grid-template-columns:1fr 1fr .8fr;gap:6px;margin-top:4px"><label>Entrada${inp('e','time',f.e)}</label><label>Salida${inp('s','time',f.s)}</label><label>Descanso${inp('p','number',f.p)}</label></div></div>`};
- return `<div style="margin-top:8px">${filas.slice(0,7).map(fila).join('')}${filas.length>7?`<details class="tm" data-od="ds${id}"${od('ds'+id)}><summary>Ver días anteriores (${filas.length-7})</summary><div>${filas.slice(7).map(fila).join('')}</div></details>`:''}</div>`;
+ return `<div style="margin-top:8px">${w.days.length?`<div class="row" style="margin-bottom:4px"><button class="btn o" data-a="pdfall" data-id="${id}">☑ Marcar todos</button><button class="btn o" data-a="pdfnone" data-id="${id}">☐ Quitar todos</button></div>`:''}${filas.slice(0,7).map(fila).join('')}${filas.length>7?`<details class="tm" data-od="ds${id}"${od('ds'+id)}><summary>Ver días anteriores (${filas.length-7})</summary><div>${filas.slice(7).map(fila).join('')}</div></details>`:''}</div>`;
 }
 /* ---- Firma del trabajador con el dedo ---- */
 let fiMes='';
@@ -568,14 +560,19 @@ function firmar(c,w,mes){
    const act=cur(),wk=act.workers.find(x=>x.id===w.id);if(wk){wk.firmas=wk.firmas||{};if(mes==='todo')wk.firmas={};wk.firmas[mes]={t:fLarga(today())+' '+ahora(),h:huella(wk,per),l};save();render()}}
   o.remove()};
 }
+// Días marcados para el PDF (todos salvo los desmarcados), estén firmados o no.
+const fuera_=w=>new Set(w.nopdf||[]);
+const filasPdf=(w,mes)=>{const no=fuera_(w),f=filasFirma(w,mes),vistos=new Set(f.map(x=>x.date));
+ const resto=delMes(w,mes).filter(x=>!vistos.has(x.date)).map(x=>({...x,sin:1,cambio:'Sin firmar por el trabajador'}));
+ return [...f,...resto].filter(x=>!no.has(x.date)).sort((a,b)=>(a.date+(a.e||'')).localeCompare(b.date+(b.e||'')))};
 const estadoFirma=(w,mes)=>{const l=filasFirma(w,mes);if(!l.length)return '';const n=l.filter(f=>f.cambio).length;return n?' · ⚠️ '+n+' con cambios':' · ✅ firmado'};
 const fichCard=()=>{const c=cur(),mes=mesSel();return `<div class="card"><h2>📄 PDF para la gestoría</h2><label>Mes<input type="month" id="fi-mes" value="${mes}"></label>
  ${c.workers.map(w=>`<div style="padding:8px 0"><div><b>${esc(w.name)}</b>${estadoFirma(w,mes)}</div><div class="row" style="margin-top:6px"><button class="btn o" data-a="firmar" data-id="${w.id}">✍️ Firmar mes</button><button class="btn o" data-a="firmart" data-id="${w.id}">✍️ Firmar temporada</button></div></div>`).join('')}
  <button class="btn" style="width:100%;margin-top:8px" data-a="pdffi">Descargar el mes</button><button class="btn o" style="width:100%;margin-top:8px" data-a="pdfte">Descargar toda la temporada</button></div>`};
 function preguntarPdf(c,mes){
  const mesesPdf=w=>mes==='todo'?mesesDe(w):[mes];
- const con=c.workers.filter(w=>mesesPdf(w).some(m=>filasFirma(w,m).length));
- if(!con.length){showBar('No hay nada firmado. Firma primero.','Vale',()=>{},6000);return}
+ const con=c.workers.filter(w=>mesesPdf(w).some(m=>filasPdf(w,m).length));
+ if(!con.length){showBar('No hay días marcados para el PDF','Vale',()=>{},6000);return}
  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
  o.innerHTML=`<div class="card" style="width:100%;max-width:360px;max-height:80vh;overflow:auto;margin:0"><h2>¿Qué trabajador quieres exportar?</h2>${con.map(w=>`<button class="btn" style="width:100%;margin-bottom:8px" data-w="${w.id}">${esc(w.name)}</button>`).join('')}${con.length>1?'<button class="btn o" style="width:100%;margin-bottom:8px" data-w="*">Todos</button>':''}<button class="btn o" style="width:100%" data-w="">Cancelar</button></div>`;
  o.onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;o.remove();if(b.dataset.w)pdfFichajes(c,mes,b.dataset.w)};
@@ -584,15 +581,18 @@ function preguntarPdf(c,mes){
 function pdfFichajes(c,mes,quien){
  const b=[];let n=0;
  for(const w of c.workers.filter(w=>quien==='*'||w.id===quien))for(const m1 of mes==='todo'?mesesDe(w):[mes]){
-  const filas=filasFirma(w,m1);if(!filas.length)continue;
+  const filas=filasPdf(w,m1);if(!filas.length)continue;
   const firma=firmaDe(w,m1),vivas=filas.filter(f=>!f.borrado),[an,me]=m1.split('-');
   if(n++)b.push(['\f']);
   b.push(['Registro de jornada - '+me+'/'+an,16,1],['Empresa o titular: '+(c.titular||'(sin anotar)')],['Explotación: '+([...new Set(vivas.map(f=>(w.dp||{})[f.date]).filter(Boolean))].join(', ')||c.finca||'(sin anotar)')],['Trabajador: '+w.name,11,1,8],['DNI/NIE: '+(w.dni||'(sin anotar)')],['Nº de la Seguridad Social: '+(w.naf||'(sin anotar)')],[['Fecha','Entrada','Salida','Descanso','Horas','Pedazo'],10,1,10]);
   let tot=0;
   filas.forEach(f=>{if(f.borrado){b.push([fLarga(f.date)+' - '+f.cambio,9]);return}const m=mins(f);tot+=m;b.push([[fLarga(f.date),f.e||'-',f.s||'-',f.p?f.p+' min':'-',f.e&&f.s?hm(m):(f.e?'sin salida':'sin fichaje'),String((w.dp||{})[f.date]||'-').slice(0,24)]]);if(f.cambio)b.push(['* '+f.cambio,8])});
+  const apuntados=new Set(delMes(w,m1).map(f=>f.date)).size,puestos=new Set(vivas.map(f=>f.date)).size;
   b.push([`Días: ${new Set(vivas.map(f=>f.date)).size} - Total de horas: ${hm(tot)}`,11,1,10]);
-  if(filas.some(f=>f.cambio))b.push(['Atención: los días marcados se cambiaron después de la firma. El trabajador firmó las horas que se indican como "Firmado".',9]);
-  b.push(['Firma del trabajador: (firmado en el móvil el '+firma.t+(firma===(w.firmas||{}).todo?', firma de temporada':'')+')',10,0,20],[{trazos:firma.l}],['Firma del titular:',10,0,20]);
+  if(puestos<apuntados)b.push([`Selección: este documento recoge ${puestos} de los ${apuntados} días apuntados en el mes.`,9]);
+  if(filas.some(f=>f.cambio&&!f.sin))b.push(['Atención: los días marcados se cambiaron después de la firma. El trabajador firmó las horas que se indican como "Firmado".',9]);
+  if(firma)b.push(['Firma del trabajador: (firmado en el móvil el '+firma.t+(firma===(w.firmas||{}).todo?', firma de temporada':'')+')',10,0,20],[{trazos:firma.l}]);else b.push(['Firma del trabajador:',10,0,20],['',10,0,50]);
+  b.push(['Firma del titular:',10,0,20]);
  }
  if(!n)return false;
  bajarPdf(hacerPdf(b,'Generado el '+fLarga(today())+' · Gestión del Campo'),'jornada_'+(mes==='todo'?'temporada':mes)+(quien==='*'?'':'_'+(c.workers.find(w=>w.id===quien)||{name:''}).name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\W+/g,'-'))+'.pdf');return true;
@@ -603,14 +603,15 @@ function workerCard(c,w){const id=w.id,dp=w.dp||{},pg=w.pagos||[];
  <button class="x${armed==='w'+id?' arm':''}" data-a="delw" data-id="${id}">${armed==='w'+id?'¿Seguro?':'✕'}</button></div>
  <div class="big"><b data-calc="wd:${id}"></b> jornales <span data-calc="wc:${id}"></span></div>
  <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" data-ss="${id}"${w.ss?' checked':''} style="width:auto;margin:0"> Sumar Seguridad Social a gastos</label>
- ${fichHtml(w)}
  <div class="kv"><span>Pagado</span><b data-calc="wpag:${id}"></b></div>
  <div class="kv"><span>Pendiente de pagar</span><b data-calc="wpen:${id}"></b></div>
  <details class="tm"><summary>💶 Registrar un pago</summary><div>
  <div class="g"><label>Importe (€)<input id="pa-${id}" type="number" step="any" inputmode="decimal"></label><label>Fecha<input id="pf-${id}" type="date" value="${today()}"></label></div>
  <div class="row" style="margin-top:8px"><button class="btn" data-a="addpg" data-id="${id}">Registrar pago</button><button class="btn o" data-a="paytot" data-id="${id}">Pagar lo pendiente</button></div>
  ${pg.length?`<div style="margin-top:10px">${[...pg].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).map(x=>`<div class="kv"><span>${fdate(x.date)}</span><b>${eur(x.amount)} <button class="x" data-a="delpg" data-id="${id}" data-p="${x.id}">✕</button></b></div>`).join('')}</div>`:''}</div></details>
- <div class="g" style="margin-top:8px"><label>Día<input type="date" id="d-${id}" value="${lastDate||today()}"></label><label>Pedazo<select id="dp-${id}">${parcelOpts(c,lastParcel,'Sin pedazo')}</select></label></div>
+ <div class="g" style="margin-top:8px"><label>Día<input type="date" id="d-${id}" value="${lastDate||today()}"></label><label>Pedazo<select id="dp-${id}">${parcelOpts(c,lastParcel,'Sin pedazo')}</select></label>
+ <label>Entrada<input type="time" id="he-${id}"></label><label>Salida<input type="time" id="hs-${id}"></label><label>Descanso (min)<input type="number" inputmode="numeric" id="hp-${id}"></label></div>
+ <div class="g" style="margin-top:8px"><label>DNI / NIE<input data-t="w" data-id="${id}" data-f="dni" maxlength="15" value="${esc(w.dni||'')}"></label><label>Nº Seguridad Social<input data-t="w" data-id="${id}" data-f="naf" maxlength="20" value="${esc(w.naf||'')}"></label></div>
  <button class="btn" style="width:100%;margin-top:8px" data-a="addd" data-id="${id}">Añadir día</button>
  ${diasHtml(w)}</div>`}
 function vJor(){const c=cur();
@@ -935,14 +936,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   lastDate=val('k-d')||today();lastParcel=val('k-p');
   c.kilos.push({id:uid(),date:lastDate,parcel:lastParcel,kg,sample:val('k-s').trim(),rend:num(val('k-r')),tipo:(lastTipo=val('k-t'))});const pw=psWarn(c,lastParcel,lastDate);save();render();focusId('k-kg');if(pw)showBar('⚠️ Plazo de seguridad hasta el '+fmtD(pw.l),'Vale',()=>{},9000);return}
  if(a==='delk'){c.kilos=c.kilos.filter(x=>x.id!==id);save();render();return}
- if(a==='addhm'){const w=c.workers.find(x=>x.id===id);if(!w)return;const d=val('hd-'+id),e=val('he-'+id),sal=val('hs-'+id);if(!d||!e){showBar('Pon al menos el día y la hora de entrada','Vale',()=>{},5000);return}
-  w.fich=w.fich||[];const abierto=w.fich.find(f=>f.date===d&&!f.s),dat={date:d,e,s:sal,p:Math.max(0,num(val('hp-'+id)))};
-  if(abierto)Object.assign(abierto,dat);else w.fich.push({id:uid(),...dat});if(!w.days.includes(d))w.days.push(d);const pp=val('hpd-'+id);if(pp){w.dp=w.dp||{};w.dp[d]=pp;lastParcel=pp}save();render();showBar('Horas guardadas del '+fLarga(d),'Vale',()=>{},4000);return}
  if(a==='firmar'){const w=c.workers.find(x=>x.id===id);if(w)firmar(c,w,mesSel());return}
  if(a==='firmart'){const w=c.workers.find(x=>x.id===id);if(w)firmar(c,w,'todo');return}
+ if(a==='pdfall'||a==='pdfnone'){const w=c.workers.find(x=>x.id===id);if(w){w.nopdf=a==='pdfall'?[]:[...w.days];save();render()}return}
  if(a==='pdfte'){preguntarPdf(c,'todo');return}
  if(a==='pdffi'){preguntarPdf(c,val('fi-mes')||today().slice(0,7));return}
- if(a==='addd'){const w=c.workers.find(x=>x.id===id),d=val('d-'+id)||today(),pp=val('dp-'+id);lastDate=d;lastParcel=pp;if(!w.days.includes(d))w.days.push(d);w.dp=w.dp||{};if(pp)w.dp[d]=pp;else delete w.dp[d];save();render();return}
+ if(a==='addd'){const w=c.workers.find(x=>x.id===id),d=val('d-'+id)||today(),pp=val('dp-'+id),e=val('he-'+id),sal=val('hs-'+id),des=val('hp-'+id);lastDate=d;lastParcel=pp;if(!w.days.includes(d))w.days.push(d);w.dp=w.dp||{};if(pp)w.dp[d]=pp;
+  if(e||sal||des){w.fich=w.fich||[];let f=w.fich.find(x=>x.date===d);if(!f){f={id:uid(),date:d,e:'',s:'',p:0};w.fich.push(f)}if(e)f.e=e;if(sal)f.s=sal;if(des)f.p=Math.max(0,num(des))}
+  save();render();showBar('Día '+fLarga(d)+' guardado','Vale',()=>{},4000);return}
  if(a==='addpg'){const w=c.workers.find(x=>x.id===id),am=num(val('pa-'+id));if(!w)return;if(!(am>0)){focusId('pa-'+id);return}
   w.pagos=w.pagos||[];w.pagos.push({id:uid(),date:val('pf-'+id)||today(),amount:am});save();render();return}
  if(a==='paytot'){const w=c.workers.find(x=>x.id===id);if(!w)return;const pen=w.days.length*c.jornal-sum(w.pagos||[],x=>x.amount);
@@ -979,6 +980,7 @@ document.addEventListener('change',e=>{const t=e.target,c=cur();
  if(t.id==='bk-f'){const f=t.files&&t.files[0];if(!f)return;if(f.size>5e6){$('#msg').textContent='Ese archivo es demasiado grande para ser una copia.';return}const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||!Array.isArray(o.camps)||!o.camps.length)throw 0;const ok=S.known,od=S.dels;S=o;cleanS();S.known=ok;S.dels=od;S.camps.forEach(x=>{norm(x);x.upd=Date.now()});if(!S.camps.some(x=>x.id===S.cur))S.cur=S.camps[0].id;save();render();$('#msg').textContent='Copia cargada correctamente.'}catch(err){$('#msg').textContent='No he podido leer ese archivo. Revisa que sea una copia válida.'}};r.readAsText(f);return}
  if(t.id==='fi-mes'){fiMes=t.value;render();return}
  if(t.dataset.fi){const w=c.workers.find(x=>x.id===t.dataset.id);if(!w)return;w.fich=w.fich||[];const d=t.dataset.d,k=t.dataset.fi;let f=w.fich.find(x=>x.id===t.dataset.r)||(!t.dataset.r&&w.fich.find(x=>x.date===d));if(!f){f={id:uid(),date:d,e:'',s:'',p:0};w.fich.push(f)}f[k]=k==='p'?Math.max(0,num(t.value)):t.value;save();paint();return}
+ if(t.dataset.pdf){const w=c.workers.find(x=>x.id===t.dataset.pdf);if(w){const v=fuera_(w);t.checked?v.delete(t.dataset.d):v.add(t.dataset.d);w.nopdf=[...v];save()}return}
  if(t.dataset.ss){const w=c.workers.find(x=>x.id===t.dataset.ss);if(w){w.ss=t.checked;save();render()}return}
  if(t.id==='autoP'){c.autoP=t.checked;if(!c.autoP)PRECIOS.r.forEach(p=>{if(!(c[p[3]]>0))c[p[3]]=p[1]});save();render();return}
  if(t.dataset.t==='ol'){c.olivos[t.dataset.p]=num(t.value);save();paint();return}
