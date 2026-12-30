@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v37 · 29 dic 2026';
+const APP_V='v39 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -32,7 +32,7 @@ function clean(c){if(!c||typeof c!=='object')return c;
  c.pdata=pd;
  c.workers=arr(c.workers).map(w=>{w=w&&typeof w==='object'?w:{};const dp={};
   if(w.dp&&typeof w.dp==='object')for(const d of Object.keys(w.dp)){const dd=sd(d),p=pnm(w.dp[d]);if(dd&&p)dp[dd]=p}
-  return{id:sid(w.id),name:ss(w.name,60),ss:w.ss===true,dni:ss(w.dni,15),nopdf:arr(w.nopdf).map(sd).filter(Boolean).slice(-400),firmas:cleanFirmas(w.firmas),naf:ss(w.naf,20),fich:cleanFich(w.fich),days:[...new Set(arr(w.days).map(sd).filter(Boolean))],dp,pagos:arr(w.pagos).map(x=>{x=cleanRec(x);return{id:sid(x.id),date:x.date||'',amount:sn(x.amount)}})}});
+  return{id:sid(w.id),name:ss(w.name,60),cj:w.cj!==false,ss:w.ss===true,dni:ss(w.dni,15),nopdf:arr(w.nopdf).map(sd).filter(Boolean).slice(-400),firmas:cleanFirmas(w.firmas),naf:ss(w.naf,20),fich:cleanFich(w.fich),days:[...new Set(arr(w.days).map(sd).filter(Boolean))],dp,pagos:arr(w.pagos).map(x=>{x=cleanRec(x);return{id:sid(x.id),date:x.date||'',amount:sn(x.amount)}})}});
  for(const k of ['kilos','gastos','abonos','fuera','pac','tratas'])c[k]=arr(c[k]).map(cleanRec);
  for(const k of ['titular','finca','cultivos','iteaf'])if(k in c)c[k]=ss(c[k],120);
  return c}
@@ -210,7 +210,7 @@ let S,tab='res',armed=null,adding=false,lastDate='',lastParcel='';
 function newCamp(name,from){return{id:uid(),name,price:3.56,pVE:PRECIOS.r[0][1],pV:PRECIOS.r[1][1],pL:PRECIOS.r[2][1],jornal:0,
  parcels:from?[...from.parcels]:['Laguna','Cabaña','Habanero','Lagunillas'],
  olivos:from?{...from.olivos}:{Laguna:65,Cabaña:95,Habanero:190,Lagunillas:170},
- workers:(from?from.workers:[]).map(w=>({id:uid(),name:w.name,ss:!!w.ss,dni:w.dni||'',naf:w.naf||'',days:[]})),
+ workers:(from?from.workers:[]).map(w=>({id:uid(),name:w.name,cj:w.cj!==false,ss:!!w.ss,dni:w.dni||'',naf:w.naf||'',days:[]})),
  titular:from&&from.titular||'',finca:from&&from.finca||'',cultivos:from&&from.cultivos||'',iteaf:from&&from.iteaf||'',kilos:[],gastos:[],abonos:[],fuera:[],pac:[],tratas:[],pdata:from?JSON.parse(JSON.stringify(from.pdata||{})):{}}}
 function norm(c){clean(c);c.pac=c.pac||[];(c.workers||[]).forEach(w=>{w.days=(w.days||[]).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d));w.dp=w.dp||{};w.pagos=w.pagos||[]});if(c.autoP===undefined&&!/^h\d/.test(c.id)&&isPast(c))c.autoP=false;if(autoOn(c)){c.pVE=PRECIOS.r[0][1];c.pV=PRECIOS.r[1][1];c.pL=PRECIOS.r[2][1]}(c.kilos||[]).forEach(k=>{if(k.tipo==='Mezcla')k.tipo='Revuelta'});c.abonos=c.abonos||[];c.fuera=c.fuera||[];c.tratas=c.tratas||[];c.pdata=c.pdata||{};if(!c.olivos){c.olivos={};const d={Laguna:65,Cabaña:95,Habanero:190,Lagunillas:170};c.parcels.forEach(p=>{if(d[p])c.olivos[p]=d[p]})}}
 function load(){load0()}
@@ -278,10 +278,12 @@ const CUOTAS={2026:14.54};
 const ssDia=(c,d)=>{if(c.ssdia>0)return c.ssdia;const a=+String(d||today()).slice(0,4),k=Object.keys(CUOTAS).map(Number).sort((x,y)=>x-y);return CUOTAS[k.filter(y=>y<=a).pop()||k[0]]};
 const ssSum=(c,w)=>w.ss?sum(w.days,d=>ssDia(c,d)):0;
 fetch('cuotas.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(j=>{let n=0;for(const [a,v] of Object.entries(j))if(v>8&&v<30&&CUOTAS[a]!==v){CUOTAS[a]=v;n=1}if(n)paint()}).catch(()=>{});
+// Quien no cobra (casilla desmarcada) cuenta sus jornales, pero no suman dinero.
+const cobra=w=>w.cj!==false,diasPag=c=>sum(c.workers,w=>cobra(w)?w.days.length:0);
 function calc(c){const kg=sum(c.kilos,k=>k.kg),wr=c.kilos.filter(k=>k.rend>0),wk=sum(wr,k=>k.kg);
  const rend=wk?sum(wr,k=>k.kg*k.rend)/wk:0,litros=kg*rend/100,ing=c.ingOver>0?c.ingOver:sum(c.kilos,k=>k.kg*(k.rend>0?k.rend:rend)/100*priceOf(c,k.tipo));
  const seg=sum(c.workers,w=>ssSum(c,w));
- const dias=sum(c.workers,w=>w.days.length),jor=dias*c.jornal,gas=sum(c.gastos,g=>g.amount)+sum(c.abonos||[],g=>g.amount)+sum(c.tratas||[],t=>t.amount)+jor+seg;
+ const dias=sum(c.workers,w=>w.days.length),jor=diasPag(c)*c.jornal,gas=sum(c.gastos,g=>g.amount)+sum(c.abonos||[],g=>g.amount)+sum(c.tratas||[],t=>t.amount)+jor+seg;
  const pac=sum(c.pac||[],p=>p.amount);return{kg,rend,litros,ing,pac,dias,jor,seg,gas,ben:ing+pac-gas,clit:litros>0?gas/litros:0,ckg:kg>0?gas/kg:0,pmin:litros>0?Math.max(0,(gas-pac)/litros):0,pmed:litros>0?ing/litros:0,kjor:dias>0?kg/dias:0}}
 function calcMap(){const c=cur(),r=calc(c),m={};
  m.kg=fm(r.kg)+' kg';m.rend=r.rend?fm(r.rend)+' %':'—';m.litros=fm(r.litros)+' L';m.ing=eur(r.ing);
@@ -312,9 +314,9 @@ function calcMap(){const c=cur(),r=calc(c),m={};
  m.tkg=fm(r.kg);m.pacT=eur(r.pac);m.tab=eur(sum(c.abonos,a=>a.amount));m.tsac=fm(sum(c.abonos,a=>a.sacos));c.abonos.forEach(a=>m['ol:'+a.id]=fm(c.olivos[a.parcel]||0));m.fd=String(c.fuera.length);m.fp=eur(sum(c.fuera,f=>f.amount));m.tlit=fm(sum(c.kilos,k=>k.kg*k.rend/100));m.gall=eur(r.gas);
  c.kilos.forEach(k=>m['lit:'+k.id]=k.rend?fm(k.kg*k.rend/100):'—');
  let tpg=0,tpe=0;
- c.workers.forEach(w=>{m['wd:'+w.id]=String(w.days.length);w.days.forEach(d=>{m['fd:'+w.id+':'+d]=estadoDia(w,d)});m['wc:'+w.id]=(c.jornal?eur(w.days.length*c.jornal):'')+(w.ss?' · SS '+eur(ssSum(c,w)):'');
-  const pg=sum(w.pagos||[],x=>x.amount),pen=w.days.length*c.jornal-pg;tpg+=pg;if(c.jornal&&pen>0)tpe+=pen;
-  m['wpag:'+w.id]=eur(pg);m['wpen:'+w.id]=!c.jornal?'—':Math.abs(pen)<0.005?'✅ Al día':pen>0?eur(pen):eur(-pen)+' pagado de más'});
+ c.workers.forEach(w=>{m['wd:'+w.id]=String(w.days.length);w.days.forEach(d=>{m['fd:'+w.id+':'+d]=estadoDia(w,d)});m['wc:'+w.id]=(c.jornal&&cobra(w)?eur(w.days.length*c.jornal):'')+(w.ss?' · SS '+eur(ssSum(c,w)):'');
+  const pg=sum(w.pagos||[],x=>x.amount),pen=(cobra(w)?w.days.length*c.jornal:0)-pg;tpg+=pg;if(c.jornal&&cobra(w)&&pen>0)tpe+=pen;
+  m['wpag:'+w.id]=eur(pg);m['wpen:'+w.id]=!c.jornal||!cobra(w)?'—':Math.abs(pen)<0.005?'✅ Al día':pen>0?eur(pen):eur(-pen)+' pagado de más'});
  m.tpag=eur(tpg);m.tpen=c.jornal?eur(tpe):'—';
  return m}
 function olHtml(){return '<span id="b-ol" style="display:block;margin-top:4px;color:var(--ac);font-weight:700;font-size:13px"></span><button type="button" class="x" data-a="editol" style="padding:2px 0;font-size:13px;color:var(--ac);font-weight:700">✏️ Editar olivos</button>'}
@@ -490,7 +492,8 @@ function parcelProfit(c){const r=calc(c);ens(c);
   dir=p?sum(c.gastos.filter(g=>g.parcel===p),g=>g.amount)+sum(c.abonos.filter(a=>a.parcel===p),a=>a.amount)+sum(c.tratas.filter(t=>t.parcel===p),t=>t.amount):0,
   dj=jp[p]||0;return{p,kg,lit,ing,dir,dj,ha:p?((c.pdata[p]||{}).ha||0):0}});
  const tkg=sum(rows,x=>x.kg);
- rows.forEach(x=>{x.jor=(x.dj+(tkg>0?sinAsig*x.kg/tkg:0))*c.jornal;x.ben=x.ing-x.dir-x.jor;x.kgj=x.dj>0?x.kg/x.dj:0});
+ const pagEn=p=>p?sum(c.workers,w=>cobra(w)?w.days.filter(d=>(w.dp||{})[d]===p).length:0):0,pagSin=diasPag(c)-sum(rows,x=>pagEn(x.p));
+ rows.forEach(x=>{x.jor=(pagEn(x.p)+(tkg>0?pagSin*x.kg/tkg:0))*c.jornal;x.ben=x.ing-x.dir-x.jor;x.kgj=x.dj>0?x.kg/x.dj:0});
  const gen=sum(c.gastos.filter(g=>!g.parcel),g=>g.amount)+sum(c.abonos.filter(a=>!a.parcel),a=>a.amount)+sum(c.tratas.filter(t=>!t.parcel),t=>t.amount)+r.seg;
  return{rows:rows.filter(x=>x.kg>0||x.dir>0||x.dj>0),gen,genJor:r.jor-sum(rows,x=>x.jor),pac:r.pac,r}}
 function profCard(c){const pp=parcelProfit(c),rows=pp.rows;
@@ -599,9 +602,10 @@ function pdfFichajes(c,mes,quien){
 }
 function bajarPdf(bytes,nombre){const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),el=document.createElement('a');el.href=url;el.download=nombre;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 function workerCard(c,w){const id=w.id,dp=w.dp||{},pg=w.pagos||[];
- return `<div class="card"><div class="row"><input data-t="w" data-id="${id}" data-f="name" value="${esc(w.name)}" style="font-weight:700;margin:0">
+ return `<details class="card dd" data-od="wk${id}"${od('wk'+id)}><summary>👷 ${esc(w.name)}<small><span data-calc="wd:${id}"></span> jornales · pendiente <span data-calc="wpen:${id}"></span></small></summary><div style="margin-top:12px"><div class="row"><input data-t="w" data-id="${id}" data-f="name" value="${esc(w.name)}" style="font-weight:700;margin:0">
  <button class="x${armed==='w'+id?' arm':''}" data-a="delw" data-id="${id}">${armed==='w'+id?'¿Seguro?':'✕'}</button></div>
  <div class="big"><b data-calc="wd:${id}"></b> jornales <span data-calc="wc:${id}"></span></div>
+ <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" data-cj="${id}"${cobra(w)?' checked':''} style="width:auto;margin:0"> Sumar precio del jornal a gastos</label>
  <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" data-ss="${id}"${w.ss?' checked':''} style="width:auto;margin:0"> Sumar Seguridad Social a gastos</label>
  <div class="kv"><span>Pagado</span><b data-calc="wpag:${id}"></b></div>
  <div class="kv"><span>Pendiente de pagar</span><b data-calc="wpen:${id}"></b></div>
@@ -613,11 +617,12 @@ function workerCard(c,w){const id=w.id,dp=w.dp||{},pg=w.pagos||[];
  <label>Entrada<input type="time" id="he-${id}"></label><label>Salida<input type="time" id="hs-${id}"></label><label>Descanso (min)<input type="number" inputmode="numeric" id="hp-${id}"></label></div>
  <div class="g" style="margin-top:8px"><label>DNI / NIE<input data-t="w" data-id="${id}" data-f="dni" maxlength="15" value="${esc(w.dni||'')}"></label><label>Nº Seguridad Social<input data-t="w" data-id="${id}" data-f="naf" maxlength="20" value="${esc(w.naf||'')}"></label></div>
  <button class="btn" style="width:100%;margin-top:8px" data-a="addd" data-id="${id}">Añadir día</button>
- ${diasHtml(w)}</div>`}
+ ${diasHtml(w)}</div></details>`}
 function vJor(){const c=cur();
  return `<div class="stats"><div class="st"><span>Jornales totales</span><b data-calc="dias"></b></div><div class="st"><span>Coste jornales</span><b data-calc="jor"></b></div><div class="st"><span>Pagado</span><b data-calc="tpag"></b></div><div class="st"><span>Pendiente de pagar</span><b data-calc="tpen"></b></div></div>
- ${c.workers.map(w=>workerCard(c,w)).join('')}${c.workers.length?fichCard():''}
+ ${c.workers.map(w=>workerCard(c,w)).join('')}
  <div class="card"><div class="row"><input id="nw" placeholder="Nuevo jornalero" data-enter="addw" style="margin:0"><button class="btn o" data-a="addw">Añadir</button></div></div>
+ ${c.workers.length?fichCard():''}
  ${prodCard(c)}
  ${profCard(c)}`}
 
@@ -946,12 +951,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   save();render();showBar('Día '+fLarga(d)+' guardado','Vale',()=>{},4000);return}
  if(a==='addpg'){const w=c.workers.find(x=>x.id===id),am=num(val('pa-'+id));if(!w)return;if(!(am>0)){focusId('pa-'+id);return}
   w.pagos=w.pagos||[];w.pagos.push({id:uid(),date:val('pf-'+id)||today(),amount:am});save();render();return}
- if(a==='paytot'){const w=c.workers.find(x=>x.id===id);if(!w)return;const pen=w.days.length*c.jornal-sum(w.pagos||[],x=>x.amount);
+ if(a==='paytot'){const w=c.workers.find(x=>x.id===id);if(!w)return;const pen=(cobra(w)?w.days.length*c.jornal:0)-sum(w.pagos||[],x=>x.amount);
   if(!(pen>0.005)){showBar('No hay nada pendiente','Vale',()=>{},4000);return}
   w.pagos=w.pagos||[];w.pagos.push({id:uid(),date:today(),amount:Math.round(pen*100)/100});save();render();return}
  if(a==='delpg'){const w=c.workers.find(x=>x.id===id);if(!w)return;w.pagos=(w.pagos||[]).filter(x=>x.id!==b.dataset.p);save();render();return}
  if(a==='deld'){const w=c.workers.find(x=>x.id===id);w.days=w.days.filter(x=>x!==b.dataset.d);w.fich=(w.fich||[]).filter(f=>f.date!==b.dataset.d);if(w.dp)delete w.dp[b.dataset.d];save();render();return}
- if(a==='addw'){const n=val('nw').trim();if(!n){focusId('nw');return}c.workers.push({id:uid(),name:n,days:[],dp:{},pagos:[]});save();render();focusId('nw');return}
+ if(a==='addw'){const n=val('nw').trim();if(!n){focusId('nw');return}const nid=uid();openD['wk'+nid]=true;c.workers.push({id:nid,name:n,days:[],dp:{},pagos:[]});save();render();return}
  if(a==='delw'){if(was!=='w'+id){armed='w'+id;render();return}c.workers=c.workers.filter(x=>x.id!==id);save();render();return}
  if(a==='addg'){const am=num(val('g-a'));if(!(am>0)){focusId('g-a');return}
   lastDate=val('g-d')||today();c.gastos.push({id:uid(),date:lastDate,cat:val('g-c').trim()||'Otros',parcel:val('g-p'),note:val('g-n').trim(),amount:am});save();render();focusId('g-a');return}
@@ -981,6 +986,7 @@ document.addEventListener('change',e=>{const t=e.target,c=cur();
  if(t.id==='fi-mes'){fiMes=t.value;render();return}
  if(t.dataset.fi){const w=c.workers.find(x=>x.id===t.dataset.id);if(!w)return;w.fich=w.fich||[];const d=t.dataset.d,k=t.dataset.fi;let f=w.fich.find(x=>x.id===t.dataset.r)||(!t.dataset.r&&w.fich.find(x=>x.date===d));if(!f){f={id:uid(),date:d,e:'',s:'',p:0};w.fich.push(f)}f[k]=k==='p'?Math.max(0,num(t.value)):t.value;save();paint();return}
  if(t.dataset.pdf){const w=c.workers.find(x=>x.id===t.dataset.pdf);if(w){const v=fuera_(w);t.checked?v.delete(t.dataset.d):v.add(t.dataset.d);w.nopdf=[...v];save()}return}
+ if(t.dataset.cj){const w=c.workers.find(x=>x.id===t.dataset.cj);if(w){w.cj=t.checked;save();render()}return}
  if(t.dataset.ss){const w=c.workers.find(x=>x.id===t.dataset.ss);if(w){w.ss=t.checked;save();render()}return}
  if(t.id==='autoP'){c.autoP=t.checked;if(!c.autoP)PRECIOS.r.forEach(p=>{if(!(c[p[3]]>0))c[p[3]]=p[1]});save();render();return}
  if(t.dataset.t==='ol'){c.olivos[t.dataset.p]=num(t.value);save();paint();return}
