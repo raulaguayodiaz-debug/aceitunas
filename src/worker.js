@@ -243,14 +243,224 @@ async function copiaDe(env, dia) {
   return [...m.values()].map(d => JSON.parse(d));
 }
 
+/* ---- Terreno y clima de las parcelas (antes parcelas.mjs en GitHub) ---- */
+const Geo = (() => {
+const UA = 'campana-aceituna/1.0 (uso personal; parcelas)';
+const URLS = {
+  sigpac: 'https://sigpac-hubcloud.es/servicioconsultassigpac/query/recinfoparc',
+  soil: 'https://rest.isric.org/soilgrids/v2.0/properties/query',
+  era5: 'https://archive-api.open-meteo.com/v1/archive',
+  miteco: 'https://gis.miteco.gob.es/geoserver/agua/Demarcaciones_ET/wms',
+};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = (a, f = x => x) => a.reduce((s, x) => s + f(x), 0);
+const num = v => { const x = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(x) ? x : null; };
+const r1 = x => (x == null ? null : Math.round(x * 10) / 10);
+const r2 = x => (x == null ? null : Math.round(x * 100) / 100);
+
+async function http(url, { timeout = 40000, retries = 1, text = false } = {}) {
+  let err;
+  for (let i = 0; i <= retries; i++) {
+    try {
+      const r = await fetch(url, { headers: { 'user-agent': UA, accept: text ? '*/*' : 'application/json' }, signal: AbortSignal.timeout(timeout) });
+      if (!r.ok) throw new Error('HTTP ' + r.status + ' en ' + new URL(url).host);
+      return text ? await r.text() : await r.json();
+    } catch (e) { err = e; if (i < retries) await sleep(1500 * (i + 1)); }
+  }
+  throw err;
+}
+
+/* ---------- SIGPAC ---------- */
+function parseWkt(wkt) {
+  const nums = [...String(wkt || '').matchAll(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g)].map(m => [+m[1], +m[2]]);
+  if (!nums.length) return null;
+  // España: latitud 35-44, longitud -10..5. Detecta el orden de los ejes.
+  const [a, b] = nums[0], latFirst = a >= 25 && a <= 45 && b >= -20 && b <= 6;
+  const pts = nums.map(([x, y]) => (latFirst ? { lat: x, lon: y } : { lat: y, lon: x }));
+  return { lat: sum(pts, p => p.lat) / pts.length, lon: sum(pts, p => p.lon) / pts.length };
+}
+function resumenSigpac(arr) {
+  if (!Array.isArray(arr) || !arr.length) throw new Error('SIGPAC no devuelve recintos para esa referencia');
+  const rs = arr.map(r => {
+    let pend = num(r.pendiente_media); if (pend != null && pend > 100) pend /= 10; // por si llega en décimas
+    return { rec: num(r.recinto), sup: num(r.superficie) || 0, pend, reg: num(r.coef_regadio) || 0, uso: String(r.uso_sigpac || '').slice(0, 3).toUpperCase(), wkt: r.wkt };
+  });
+  const tot = sum(rs, r => r.sup) || 1, pond = k => { const v = rs.filter(r => r[k] != null); const t = sum(v, r => r.sup) || 1; return sum(v, r => r[k] * r.sup) / t; };
+  const usos = {}; rs.forEach(r => { usos[r.uso || '?'] = (usos[r.uso || '?'] || 0) + r.sup });
+  const dom = Object.keys(usos).sort((a, b) => usos[b] - usos[a])[0];
+  const mayor = [...rs].sort((a, b) => b.sup - a.sup)[0];
+  return {
+    resumen: { sup: r2(tot), pend: r1(pond('pend')), reg: r1(pond('reg')), uso: dom, usos: Object.fromEntries(Object.entries(usos).map(([k, v]) => [k, r2(v)])),
+      recintos: rs.map(r => ({ rec: r.rec, sup: r2(r.sup), pend: r1(r.pend), reg: r1(r.reg), uso: r.uso })) },
+    punto: parseWkt(mayor.wkt),
+  };
+}
+async function sigpac(p) {
+  const arr = await http(`${URLS.sigpac}/${p.pr}/${p.mu}/${p.ag ?? 0}/${p.zo ?? 0}/${p.po}/${p.pa}.json`);
+  return resumenSigpac(arr);
+}
+
+/* ---------- SoilGrids ---------- */
+const SG_PROPS = ['clay', 'sand', 'silt', 'phh2o', 'soc', 'cfvo', 'bdod'];
+const SG_DEF = { clay: 10, sand: 10, silt: 10, phh2o: 10, soc: 10, cfvo: 10, bdod: 100 };
+const SG_W = { '0-5cm': 5, '5-15cm': 10, '15-30cm': 15 };
+function textura(clay, sand, silt) { // clasificación USDA simplificada
+  if ([clay, sand, silt].some(v => v == null)) return null;
+  if (clay >= 40 && silt < 40 && sand < 45) return 'Arcilloso';
+  if (clay >= 40 && silt >= 40) return 'Arcillo-limoso';
+  if (clay >= 35 && sand >= 45) return 'Arcillo-arenoso';
+  if (clay >= 27) return sand > 20 ? 'Franco-arcilloso' : 'Franco-arcillo-limoso';
+  if (clay >= 20 && sand >= 45 && silt < 28) return 'Franco-arcillo-arenoso';
+  if (silt >= 80 && clay < 12) return 'Limoso';
+  if (silt >= 50 || (silt >= 50 && clay >= 12 && clay < 27)) return 'Franco-limoso';
+  if (sand >= 85 && clay <= 10 && silt + 1.5 * clay < 15) return 'Arenoso';
+  if (sand >= 70 && silt + 2 * clay <= 30) return 'Franco-arenoso';
+  if (sand >= 52 || (sand >= 43 && clay < 20)) return 'Franco-arenoso';
+  return 'Franco';
+}
+function resumenSuelo(j) {
+  const layers = j && j.properties && j.properties.layers;
+  if (!Array.isArray(layers) || !layers.length) throw new Error('SoilGrids no devuelve capas (¿parcela fuera de zona de suelo?)');
+  const o = {};
+  for (const L of layers) {
+    const d = num(L.unit_measure && L.unit_measure.d_factor) || SG_DEF[L.name] || 1;
+    let s = 0, w = 0;
+    for (const dep of L.depths || []) {
+      const v = num(dep.values && dep.values.mean), k = SG_W[dep.label]; if (v == null || !k) continue; s += (v / d) * k; w += k;
+    }
+    if (w) o[L.name] = s / w;
+  }
+  if (o.clay == null && o.phh2o == null) throw new Error('SoilGrids sin datos en este punto');
+  return { clay: r1(o.clay), sand: r1(o.sand), silt: r1(o.silt), ph: r1(o.phh2o), mo: o.soc == null ? null : r2(o.soc * 1.724 / 10), cfvo: r1(o.cfvo), bdod: r2(o.bdod),
+    textura: textura(o.clay, o.sand, o.silt), prof: '0-30 cm' };
+}
+async function suelo(lat, lon) {
+  const u = `${URLS.soil}?lon=${lon.toFixed(5)}&lat=${lat.toFixed(5)}&${SG_PROPS.map(p => 'property=' + p).join('&')}&depth=0-5cm&depth=5-15cm&depth=15-30cm&value=mean`;
+  return resumenSuelo(await http(u, { timeout: 90000, retries: 1 }));
+}
+
+/* ---------- ERA5-Land (vía Open-Meteo): últimos 10 años completos ---------- */
+const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+function statsClima(daily, y0, y1) {
+  const t = daily && daily.time;
+  if (!Array.isArray(t) || !t.length) throw new Error('ERA5-Land sin datos');
+  const tmax = daily.temperature_2m_max || [], tmin = daily.temperature_2m_min || [], tmed = daily.temperature_2m_mean || [], pr = daily.precipitation_sum || [];
+  const years = {}, mm = Array.from({ length: 12 }, () => ({ min: 0, n: 0, max: 0, nx: 0 }));
+  let absMin = Infinity, nMed = 0, sMed = 0;
+  const cnt = { h0: 0, h5: 0, c35: 0, feb: 0, mar: 0, abr: 0 };
+  t.forEach((d, i) => {
+    const y = +d.slice(0, 4), m = +d.slice(5, 7) - 1, lo = num(tmin[i]), hi = num(tmax[i]), me = num(tmed[i]), p = num(pr[i]);
+    const Y = years[y] = years[y] || { n: 0, p: 0 }; Y.n++; if (p != null) Y.p += p;
+    if (lo != null) { absMin = Math.min(absMin, lo); mm[m].min += lo; mm[m].n++; if (lo < 0) { cnt.h0++; if (m === 1) cnt.feb++; if (m === 2) cnt.mar++; if (m === 3) cnt.abr++; } if (lo <= -5) cnt.h5++; }
+    if (hi != null) { mm[m].max += hi; mm[m].nx++; if (hi > 35) cnt.c35++; }
+    const med = me != null ? me : (lo != null && hi != null ? (lo + hi) / 2 : null); if (med != null) { sMed += med; nMed++; }
+  });
+  const full = Object.entries(years).filter(([, v]) => v.n >= 330), ny = full.length || 1;
+  const mmin = mm.map(x => (x.n ? x.min / x.n : null)), mmax = mm.map(x => (x.nx ? x.max / x.nx : null));
+  const iF = mmin.reduce((b, v, i) => (v != null && (b < 0 || v < mmin[b]) ? i : b), -1), iC = mmax.reduce((b, v, i) => (v != null && (b < 0 || v > mmax[b]) ? i : b), -1);
+  const lluvias = full.map(([, v]) => v.p);
+  return {
+    anios: [y0, y1], tmedia: r1(sMed / (nMed || 1)), mes_frio: iF >= 0 ? MES[iF] : null, tmin_mes_frio: r1(mmin[iF]), mes_calido: iC >= 0 ? MES[iC] : null, tmax_mes_calido: r1(mmax[iC]),
+    tmin_abs: absMin === Infinity ? null : r1(absMin), dias_helada: r1(cnt.h0 / ny), dias_helada_fuerte: r1(cnt.h5 / ny), helada_feb: r1(cnt.feb / ny), helada_mar: r1(cnt.mar / ny), helada_abr: r1(cnt.abr / ny),
+    dias_calor35: r1(cnt.c35 / ny), lluvia_era5: lluvias.length ? Math.round(sum(lluvias) / lluvias.length) : null,
+    lluvia_min: lluvias.length ? Math.round(Math.min(...lluvias)) : null, lluvia_max: lluvias.length ? Math.round(Math.max(...lluvias)) : null,
+  };
+}
+async function clima(lat, lon, y0, y1) {
+  const u = `${URLS.era5}?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&start_date=${y0}-01-01&end_date=${y1}-12-31&daily=temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum&models=era5_land&timezone=Europe%2FMadrid`;
+  const j = await http(u, { timeout: 90000, retries: 1 });
+  return { ...statsClima(j.daily, y0, y1), altitud: j.elevation == null ? null : Math.round(j.elevation) };
+}
+
+/* ---------- Cuenca hidrográfica (MITECO) ---------- */
+const DEMARC_POR_PROVINCIA = { 23: 'Guadalquivir' };
+function nombreDeFeature(f) {
+  const p = (f && f.properties) || {};
+  const keys = Object.keys(p).filter(k => typeof p[k] === 'string' && p[k].trim().length > 2);
+  const k = keys.find(k => /^(nom|nombre|name|demarc|nom_dh|nomdemarca|nom_demarcacion)/i.test(k)) || keys.find(k => /nom|name|demarc/i.test(k)) || keys[0];
+  return k ? p[k].trim() : null;
+}
+async function cuenca(lat, lon, prov) {
+  try {
+    const caps = await http(`${URLS.miteco}?service=WMS&request=GetCapabilities`, { text: true, timeout: 40000, retries: 1 });
+    const m = /<Layer[^>]*queryable="1"[^>]*>\s*<Name>([^<]+)<\/Name>/i.exec(caps) || /<Layer[^>]*>\s*<Name>([^<]+)<\/Name>/i.exec(caps);
+    if (!m) throw new Error('capa no encontrada');
+    const L = encodeURIComponent(m[1]), d = 0.01, bbox = [lon - d, lat - d, lon + d, lat + d].join(',');
+    const j = await http(`${URLS.miteco}?service=WMS&version=1.1.1&request=GetFeatureInfo&layers=${L}&query_layers=${L}&styles=&srs=EPSG:4326&bbox=${bbox}&width=101&height=101&x=50&y=50&info_format=application/json&feature_count=3`, { timeout: 40000, retries: 1 });
+    const n = nombreDeFeature((j.features || [])[0]);
+    if (n) return { nombre: n, fuente: 'MITECO (demarcación hidrográfica)' };
+    throw new Error('sin nombre');
+  } catch (e) {
+    if (DEMARC_POR_PROVINCIA[prov]) return { nombre: DEMARC_POR_PROVINCIA[prov], fuente: 'aproximación por provincia (el servicio del MITECO no respondió)', aprox: true };
+    throw e;
+  }
+}
+
+return { sigpac, suelo, clima, cuenca };
+})();
+
+const CADA_DIAS = 10;
+const listaParcelas = env => {
+  let l; try { l = JSON.parse(env.PARCELAS_JSON || ''); } catch { throw new Error('Falta el secreto PARCELAS_JSON en Cloudflare, o no es válido'); }
+  return l.map(p => ({ nombre: String(p.nombre || '').trim(), pr: +p.pr, mu: +p.mu, ag: +(p.ag || 0), zo: +(p.zo || 0), po: +p.po, pa: +p.pa })).filter(p => p.nombre && p.pr && p.mu && p.po && p.pa);
+};
+const filasGeo = async env => {
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS geo (nombre TEXT PRIMARY KEY, fecha TEXT, data TEXT NOT NULL)').run();
+  return (await env.DB.prepare('SELECT nombre, fecha, data FROM geo').all()).results;
+};
+// Una parcela por llamada, la más atrasada: así no se agotan los límites de Cloudflare.
+// SIGPAC se renueva cada 10 días; suelo, cuenca y clima solo si faltan (o hay un año nuevo).
+async function actualizarParcela(env) {
+  const lista = listaParcelas(env), filas = new Map((await filasGeo(env)).map(r => [r.nombre, r]));
+  const limite = new Date(Date.now() - CADA_DIAS * 864e5).toISOString().slice(0, 10);
+  const pend = lista.filter(p => !filas.has(p.nombre) || filas.get(p.nombre).fecha <= limite)
+    .sort((a, b) => ((filas.get(a.nombre) || {}).fecha || '').localeCompare((filas.get(b.nombre) || {}).fecha || ''));
+  const p = pend[0];
+  if (!p) return { parcela: null, faltan: 0 };
+  const ant = filas.has(p.nombre) ? JSON.parse(filas.get(p.nombre).data) : {}, out = { ...ant }, errores = {};
+  delete out.errores; delete out.obsoleto;
+  const y1 = new Date().getUTCFullYear() - 1, y0 = y1 - 9;
+  const prueba = async (k, f) => { try { return await f(); } catch (e) { errores[k] = String(e.message).slice(0, 160); return null; } };
+  const sg = await prueba('sigpac', () => Geo.sigpac(p));
+  if (sg) { out.sigpac = sg.resumen; if (sg.punto) out.punto_ = sg.punto; } else if (ant.sigpac) out.obsoleto = ['sigpac'];
+  const pt = (sg && sg.punto) || ant.punto_;
+  if (pt) {
+    if (!out.suelo) { const s = await prueba('suelo', () => Geo.suelo(pt.lat, pt.lon)); if (s) out.suelo = s; }
+    if (!out.clima || out.clima.anios[1] !== y1) {
+      const c = await prueba('clima', () => Geo.clima(pt.lat, pt.lon, y0, y1));
+      if (c) { out.altitud = c.altitud; delete c.altitud; out.clima = c; }
+    }
+    if (!out.cuenca || out.cuenca.aprox) { const q = await prueba('cuenca', () => Geo.cuenca(pt.lat, pt.lon, p.pr)); if (q) out.cuenca = q; }
+  }
+  if (Object.keys(errores).length) out.errores = errores;
+  // Si no ha respondido nada no se marca como hecha: se reintenta la próxima vez.
+  const fecha = sg ? new Date().toISOString().slice(0, 10) : limite;
+  await env.DB.prepare('INSERT OR REPLACE INTO geo VALUES (?, ?, ?)').bind(p.nombre, fecha, JSON.stringify(out)).run();
+  return { parcela: p.nombre, errores, faltan: pend.length - 1 };
+}
+async function geoGuardada(env) {
+  try {
+    const filas = await filasGeo(env); if (!filas.length) return null;
+    const y1 = new Date().getUTCFullYear() - 1;
+    return { generado: filas.map(r => r.fecha).sort().pop(), anios: [y1 - 9, y1], fuentes: { sigpac: 'SIGPAC · FEGA / MAPA', suelo: 'SoilGrids 2.0 · ISRIC (CC BY 4.0), 250 m', clima: 'ERA5-Land · Copernicus C3S, vía Open-Meteo (CC BY 4.0), celda ~9 km', cuenca: 'MITECO' },
+      parcelas: Object.fromEntries(filas.map(r => { const d = JSON.parse(r.data); delete d.punto_; return [r.nombre, d]; })) }; // las coordenadas no salen del servidor
+  } catch { return null; }
+}
+
 export default {
   async scheduled(event, env) {
-    if (event.cron === '0 6 * * MON') await actualizarSS(env); else await actualizarPrecios(env);
+    if (event.cron === '0 6 * * MON') return void await actualizarSS(env);
+    try { await actualizarPrecios(env); } catch (e) { console.warn('precio:', e.message); }
+    try { await actualizarParcela(env); } catch (e) { console.warn('parcelas:', e.message); }
   },
   async fetch(req, env) {
     const url = new URL(req.url), p = url.pathname;
     if (p === '/precios.json') {
       const d = await leerGuardado(env);
+      return d ? json(d) : env.ASSETS.fetch(req);
+    }
+    if (p === '/parcelas_geo.json') {
+      const d = await geoGuardada(env);
       return d ? json(d) : env.ASSETS.fetch(req);
     }
     if (p === '/cuotas.json') {
@@ -287,6 +497,10 @@ export default {
     }
     if (p === '/api/actualizar-ss') {
       try { return json({ ok: true, ...(await actualizarSS(env)) }); }
+      catch (e) { return json({ ok: false, error: e.message }, 502); }
+    }
+    if (p === '/api/actualizar-parcelas') {
+      try { return json({ ok: true, ...(await actualizarParcela(env)) }); }
       catch (e) { return json({ ok: false, error: e.message }, 502); }
     }
     if (p === '/api/copias') {
