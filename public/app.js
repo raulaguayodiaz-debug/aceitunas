@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v43 · 29 dic 2026';
+const APP_V='v45 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -112,7 +112,7 @@ function sgVals(c,p){const d=(c.pdata||{})[p]||{},g=((GEO&&GEO.parcelas[p])||{})
  const u=String(d.sg_uso||'').trim().toUpperCase().slice(0,3);
  return{sup:f(d.sg_sup,g.sup),pend:f(d.sg_pend,g.pend),reg:f(d.sg_reg,g.reg),uso:u?{v:u,src:'manual'}:g.uso?{v:g.uso,src:'auto'}:{v:'',src:''}}}
 function datosP(c,p){const G=(GEO&&GEO.parcelas[p])||{},sg=sgVals(c,p),cl=G.clima||{},so=G.suelo||{};
- return{pend:sg.pend.v,reg:sg.reg.v,rain:(G.lluvia||{}).chelsa_mm??null,tmin:cl.tmin_abs??null,hprim:cl.helada_feb!=null&&cl.helada_mar!=null?cl.helada_feb+cl.helada_mar:null,habr:cl.helada_abr??null,
+ return{pend:sg.pend.v,reg:sg.reg.v,rain:(G.lluvia||{}).chelsa_mm??cl.lluvia_era5??null,tmin:cl.tmin_abs??null,hprim:cl.helada_feb!=null&&cl.helada_mar!=null?cl.helada_feb+cl.helada_mar:null,habr:cl.helada_abr??null,
   calor:cl.dias_calor35??null,clay:so.clay??null,ph:so.ph??null,cfvo:so.cfvo??null,riego:(((c.pdata||{})[p]||{}).riego==='Riego')||(sg.reg.v>0)}}
 
 /* Aptitud: umbrales agronómicos generales y orientativos (no calibrados para tu zona). Un criterio malo basta para bajar el nivel. */
@@ -168,6 +168,7 @@ function geoBlock(c,p,i){const G=(GEO&&GEO.parcelas[p])||null,sg=sgVals(c,p),d=(
  ${kv('Textura',esc(so.textura||'—'))}${kv('Arcilla · arena · limo',[so.clay,so.sand,so.silt].map(v=>v==null?'—':fm(v)+' %').join(' · '))}${kv('pH',so.ph==null?'—':fm(so.ph))}${kv('Materia orgánica',so.mo==null?'—':fm(so.mo)+' %')}${kv('Piedras',so.cfvo==null?'—':fm(so.cfvo)+' %')}`;
  if(ll||cl){t+=`<div class="mu" style="font-weight:700;color:var(--ink);margin:12px 0 4px">Lluvia y temperaturas</div>`;
   if(ll&&ll.chelsa_mm!=null)t+=kv('Lluvia media anual (CHELSA, 1981-2010)',fm(ll.chelsa_mm)+' mm');
+  else if(cl&&cl.lluvia_era5!=null)t+=kv('Lluvia media anual (ERA5, últimos 10 años)',fm(cl.lluvia_era5)+' mm');
   if(cl){const a=(cl.anios&&cl.anios[0])?`${cl.anios[0]}-${cl.anios[1]}`:'10 años';
    if(cl.lluvia_era5!=null)t+=kv(`Lluvia en ${a} (ERA5-Land)`,fm(cl.lluvia_era5)+' mm'+(cl.lluvia_min!=null?` · de ${fm(cl.lluvia_min)} a ${fm(cl.lluvia_max)}`:''));
    if(cl.tmedia!=null)t+=kv(`Temperatura media ${a}`,fm(cl.tmedia)+' °C');
@@ -191,8 +192,8 @@ function geoBlock(c,p,i){const G=(GEO&&GEO.parcelas[p])||null,sg=sgVals(c,p),d=(
  <details class="tm" data-od="cul${i}"${od('cul'+i)}><summary>🌱 Qué cultivos le encajan</summary><div><p class="mu" style="margin:0 0 6px">Orientativo: usa datos de baja resolución y reglas generales. No sustituye a un análisis de suelo ni a un estudio de un técnico: plantar es una inversión a muchos años.</p>${cul}</div></details>`}
 function geoIntro(){const n=GEO?Object.keys(GEO.parcelas).length:0,fe=GEO&&GEO.generado?GEO.generado:'',an=GEO&&GEO.anios&&GEO.anios[0]?`${GEO.anios[0]}-${GEO.anios[1]}`:'';
  return `<details class="card dd" data-od="geo"${openD.geo===undefined&&!GEO?' open':od('geo')}><summary>🛰️ Datos del terreno y clima<small>${GEO?`Actualizados el ${esc(fe)}${an?' · clima '+esc(an):''}`:'Aún sin cargar'}</small></summary><div style="margin-top:12px">
- <p class="mu" style="margin:0 0 8px">${GEO?`Hay datos automáticos de ${n} pedazo${n===1?'':'s'}. Puedes corregir a mano los del SIGPAC en cada ficha.`:'Todavía no hay datos automáticos. Los reúne un programa en GitHub (mira la guía PARCELAS.md) y la app los lee solos. Mientras tanto puedes escribir a mano los datos del SIGPAC en cada pedazo.'}</p>
- <p style="margin:8px 0 0;font-size:13.5px" class="mu"><b>Fuentes.</b> SIGPAC (FEGA, Ministerio de Agricultura): superficie, uso, pendiente y coeficiente de regadío. SoilGrids 2.0 (ISRIC, CC BY 4.0): suelo a 250 m. CHELSA v2.1 (CC0): lluvia media 1981-2010 a 1 km. ERA5-Land (Copernicus Climate Change Service), servido por Open-Meteo.com (CC BY 4.0): temperaturas de los últimos 10 años en celdas de unos 9 km. Ministerio para la Transición Ecológica: demarcación hidrográfica.</p>
+ <p class="mu" style="margin:0 0 8px">${GEO?`Hay datos automáticos de ${n} pedazo${n===1?'':'s'}. Puedes corregir a mano los del SIGPAC en cada ficha.`:'Todavía no hay datos automáticos. Los reúne el servidor de Cloudflare solo, una parcela en cada pasada. Mientras tanto puedes escribir a mano los datos del SIGPAC en cada pedazo.'}</p>
+ <p style="margin:8px 0 0;font-size:13.5px" class="mu"><b>Fuentes.</b> SIGPAC (FEGA, Ministerio de Agricultura): superficie, uso, pendiente y coeficiente de regadío. SoilGrids 2.0 (ISRIC, CC BY 4.0): suelo a 250 m. ERA5-Land (Copernicus Climate Change Service), servido por Open-Meteo.com (CC BY 4.0): temperaturas y lluvia de los últimos 10 años en celdas de unos 9 km. Ministerio para la Transición Ecológica: demarcación hidrográfica.</p>
  <p style="margin:8px 0 0;font-size:13.5px" class="mu"><b>Límites.</b> El suelo y el clima salen de mapas de baja resolución: en sierras la temperatura real de una parcela puede ser más fría o más cálida que la de su celda. La aptitud de cultivos aplica reglas generales y no tiene en cuenta la profundidad del suelo, el agua disponible ni las variedades. Los márgenes son aproximaciones con datos públicos y no incluyen la inversión de plantar.</p></div></details>`}
 const NUMF=['kg','rend','amount','price','jornal','ssdia','sacos','precio','olivos','ingOver','pVE','pV','pL','ps','sup','ha','anyo','cant'];
 const $=s=>document.querySelector(s);
@@ -791,15 +792,15 @@ function vPar(){const c=ens(cur());
  const inp=(p,f,ty,ph)=>`<input type="${ty}" ${ty==='number'?'step="any" inputmode="decimal"':''} data-t="pd" data-p="${esc(p)}" data-f="${f}" value="${esc((c.pdata[p]||{})[f]||'')}"${ph?` placeholder="${ph}"`:''}>`;
  const kv=(l,k,p)=>`<div class="kv"><span>${l}</span><b data-calc="${k}:${esc(p)}"></b></div>`;
  return `<div class="stats"><div class="st"><span>Superficie</span><b data-calc="tha"></b></div><div class="st"><span>Olivos</span><b data-calc="tol"></b></div><div class="st"><span>Kg por hectárea</span><b data-calc="tkh"></b></div><div class="st"><span>Kg por olivo</span><b data-calc="tko"></b></div></div>
- ${geoIntro()}
  <datalist id="vars">${VARS.map(v=>`<option value="${v}">`).join('')}</datalist>
- ${c.parcels.map((p,i)=>{const d=c.pdata[p]||{};return `<div class="card"><h2>${esc(p)}</h2>
+ ${c.parcels.map((p,i)=>{const d=c.pdata[p]||{};return `<details class="card dd" data-od="pz${esc(p)}"${od('pz'+p)}><summary>🌳 ${esc(p)}<small>${d.ha>0?fm(d.ha)+' ha':'sin superficie'} · ${c.olivos[p]||0} olivos</small></summary><div style="margin-top:12px">
  <div class="g"><label>Hectáreas${inp(p,'ha','number')}</label><label>Olivos<input type="number" inputmode="numeric" data-t="ol" data-p="${esc(p)}" value="${c.olivos[p]||''}"></label>
  <label>Variedad<input list="vars" autocomplete="off" data-t="pd" data-p="${esc(p)}" data-f="variedad" value="${esc(d.variedad||'')}"></label>
  <label>Secano o riego<select data-t="pd" data-p="${esc(p)}" data-f="riego">${opts(['Secano','Riego'],d.riego||'','<option value=""></option>')}</select></label>
  <label>Año de plantación${inp(p,'anyo','number')}</label><label>Ref. SIGPAC${inp(p,'sigpac','text','Pol:Parc:Rec')}</label></div>
  <label>Notas${inp(p,'notas','text')}</label>
- <div style="margin-top:10px">${kv('Kilos recogidos','pkg',p)}${kv('Kg por olivo','pko',p)}${kv('Kg por hectárea','pkh',p)}${kv('Densidad','pdn',p)}${kv('Litros de aceite','plt',p)}${kv('Gastos directos','pcs',p)}</div>${geoBlock(c,p,i)}</div>`}).join('')||'<div class="empty">Añade tu primer pedazo.</div>'}
+ <div style="margin-top:10px">${kv('Kilos recogidos','pkg',p)}${kv('Kg por olivo','pko',p)}${kv('Kg por hectárea','pkh',p)}${kv('Densidad','pdn',p)}${kv('Litros de aceite','plt',p)}${kv('Gastos directos','pcs',p)}</div>${geoBlock(c,p,i)}</div></details>`}).join('')||'<div class="empty">Añade tu primer pedazo.</div>'}
+ ${geoIntro()}
  <p class="mu" style="margin:-6px 0 14px">Gastos directos: abono, tratamientos y gastos apuntados a ese pedazo, sin jornales.</p>
  <div class="card"><h2>Añadir pedazo</h2><div class="row"><input id="np" placeholder="Nombre" data-enter="addp" style="margin:0"><input id="np-o" type="number" inputmode="numeric" placeholder="Olivos" data-enter="addp" style="width:96px;margin:0"><button class="btn o" data-a="addp">Añadir</button></div>
  <p class="mu" style="margin:8px 0 0">Para quitar un pedazo: Resumen → Ajustes de la campaña.</p></div>`}
@@ -974,7 +975,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='cancelol'){document.getElementById('b-olw').innerHTML=olHtml();updOl();return}
  if(a==='usep'){c[b.dataset.f]=num(b.dataset.v);save();render();return}
  if(a==='usep3'){c.autoP=true;save();render();return}
- if(a==='addp'){const n=val('np').trim();if(n&&!c.parcels.includes(n)){c.parcels.push(n);c.olivos[n]=num(val('np-o'));save()}render();focusId('np');return}
+ if(a==='addp'){const n=val('np').trim();if(n&&!c.parcels.includes(n)){c.parcels.push(n);c.olivos[n]=num(val('np-o'));openD['pz'+n]=true;save()}render();return}
  if(a==='delp'){delete c.olivos[c.parcels.splice(+b.dataset.i,1)[0]];save();render();return}
  if(a==='delc'){if(was!=='c'){armed='c';render();return}S.dels=(S.dels||[]).concat(c.id);S.camps=S.camps.filter(x=>x.id!==c.id);S.cur=S.camps[0].id;save(true);render();return}
  if(a==='exp'){const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),dl=document.createElement('a');dl.href=u;dl.download='copia_aceituna_'+today()+'.json';document.body.appendChild(dl);dl.click();dl.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);$('#msg').textContent='Copia descargada en tu dispositivo.';return}
