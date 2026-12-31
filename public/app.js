@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v46 · 29 dic 2026';
+const APP_V='v47 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -339,8 +339,8 @@ const parcelOpts=(c,sel,blank)=>{const l=[...c.parcels];if(sel&&!l.includes(sel)
 function head(){const c=cur();
  const nm=c.name.replace(/(\d{2})\/(\d{2})/,(m,a,b)=>(+a+1)+'/'+(+b+1));
  return `<div class="row" style="margin-bottom:10px">${tab!=='res'?'<button class="btn o" data-a="back" aria-label="Atrás" style="padding:6px 14px;font-size:20px">←</button>':''}<h1 style="margin:0">🫒 Campaña de aceituna</h1></div><div id="sync" class="mu" style="margin:-6px 0 10px"></div>
- <div class="row" style="margin-bottom:12px"><select id="camp" style="margin:0;flex:1;width:auto;min-width:0">${S.camps.map(x=>`<option value="${x.id}"${x.id===c.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
- <button class="btn" data-a="newc">＋ Campaña</button></div>
+ <div class="row" style="margin-bottom:12px;flex-wrap:nowrap;align-items:center">${nav()}<select id="camp" style="margin:0;flex:1;width:auto;min-width:0;height:48px;padding:6px 8px;font-size:15px">${S.camps.map(x=>`<option value="${x.id}"${x.id===c.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
+ <button class="btn" data-a="newc" style="height:48px;padding:0 10px;font-size:14px;white-space:nowrap">＋ Campaña</button></div>
  ${adding?`<div class="card"><label>Nombre de la nueva campaña<input id="ncn" value="${esc(nm)}" data-enter="savec"></label>
  <label style="margin:8px 0;display:flex;gap:8px;align-items:center"><input type="checkbox" id="ncc" checked style="width:auto;margin:0"> Copiar pedazos y jornaleros de la campaña actual</label>
  <div class="row"><button class="btn" data-a="savec">Crear campaña</button><button class="btn o" data-a="cancelc">Cancelar</button></div></div>`:''}`}
@@ -879,7 +879,7 @@ function vFue(){const c=cur(),rows=[...c.fuera].sort((a,b)=>a.date<b.date?1:a.da
  ${rows.length?`<div class="tw"><table style="min-width:560px"><thead><tr><th>Fecha</th><th>Con quién</th><th>€</th><th>Nota</th><th></th></tr></thead><tbody>
  ${rows.map(g=>`<tr><td style="min-width:128px">${inp(g,'date','date')}</td><td style="min-width:110px">${inp(g,'who','text')}</td><td style="min-width:76px">${inp(g,'amount','number')}</td><td style="min-width:110px">${inp(g,'note','text')}</td><td><button class="x" data-a="delf" data-id="${g.id}">✕</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Todavía no has apuntado jornales tuyos.</div>'}</div>`}
 
-function render(){if(!authReady){$('#app').innerHTML='<p class="mu" style="padding:20px">Cargando…</p>';return}if(!USER){$('#app').innerHTML=vLogin();return}$('#app').innerHTML=head()+nav()+({res:vRes,kil:vKil,jor:vJor,abo:vCampo,gas:vGas,par:vPar,fue:vFue,pac:vPac,cmp:vCmp}[tab])();paint();setSync(syncMsg);document.querySelectorAll('#app .x:not([aria-label])').forEach(b=>b.setAttribute('aria-label','Borrar'))}
+function render(){if(!authReady){$('#app').innerHTML='<p class="mu" style="padding:20px">Cargando…</p>';return}if(!USER){$('#app').innerHTML=vLogin();return}$('#app').innerHTML=head()+({res:vRes,kil:vKil,jor:vJor,abo:vCampo,gas:vGas,par:vPar,fue:vFue,pac:vPac,cmp:vCmp}[tab])();paint();setSync(syncMsg);document.querySelectorAll('#app .x:not([aria-label])').forEach(b=>b.setAttribute('aria-label','Borrar'))}
 const val=id=>{const e=document.getElementById(id);return e?e.value:''};
 const focusId=id=>setTimeout(()=>{const e=document.getElementById(id);e&&e.focus()},0);
 
