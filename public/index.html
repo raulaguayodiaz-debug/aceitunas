@@ -25,7 +25,7 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 :root[data-theme="dark"]{--bg:#0e1810;--cd:#172619;--ink:#e8efde;--mu:#9fb08f;--ln:#27382a;--ac:#a9cc5a;--aci:#10200f;--dg:#ff9b88;--soft:#203322;--hero:#1c4a2b;--gold:#f0c24a;--t1:#1f3320;--t2:#2f2f18;--t3:#173026;--fill:#112016;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.45 "Nunito Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:112px}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Nunito Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:40px}
 #app{max-width:720px;margin:0 auto;padding:14px}
 h1{font:800 24px/1.1 var(--hd);margin:2px 0 10px;letter-spacing:-.01em;color:var(--hero)}
 h2{font:700 17px var(--hd);margin:0 0 10px}
@@ -110,10 +110,13 @@ tfoot td{font-weight:800;border-top:2px solid var(--ln);padding-top:8px}
 .ps.g{background:var(--ac);color:var(--aci)}.ps.r{background:var(--dg);color:var(--aci)}
 .warn{background:var(--t2);border-radius:16px;padding:10px 14px;margin:0 0 14px;font-size:14px}.warn div{margin-top:3px}
 input[type=range]{padding:0;border:0;background:none;margin:8px 0 2px;accent-color:var(--ac);height:30px}
-nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));background:var(--hero);border-radius:24px;display:grid;grid-template-columns:repeat(7,1fr);padding:6px 4px;box-shadow:0 10px 28px rgba(14,30,18,.35);max-width:700px;margin:0 auto}
-nav button{background:none;border:0;color:#b6c9a2;font-size:10px;font-weight:700;font-family:inherit;padding:6px 0;cursor:pointer;border-radius:18px;transition:transform .15s,background .15s}
-nav button span{display:block;font-size:18px}
-nav button.on{background:var(--gold);color:#1e3b24;transform:translateY(-3px)}
+.menu{background:var(--hero);border-radius:18px;margin-bottom:12px;padding:0 6px}
+.menu>summary{color:#f2f6e9;padding:12px 10px}
+.menu>summary::after{color:#b6c9a2}
+nav{display:grid;grid-template-columns:1fr;gap:4px;padding:0 0 8px}
+nav button{background:none;border:0;color:#d5e2c4;font-size:16px;font-weight:700;font-family:inherit;text-align:left;padding:11px 12px;cursor:pointer;border-radius:12px}
+nav button span{display:inline-block;width:32px}
+nav button.on{background:var(--gold);color:#1e3b24}
 details>summary{list-style:none;cursor:pointer;font:700 17px var(--hd)}
 details>summary::-webkit-details-marker{display:none}
 details>summary::after{content:"▾";float:right;color:var(--mu)}
@@ -122,7 +125,7 @@ textarea{width:100%;min-height:70px;font:12px monospace;background:var(--fill);c
 .boot{min-height:60vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font:700 20px var(--hd);color:var(--ink);gap:6px;padding:20px}.boot span{font:400 14px "Nunito Sans",system-ui,sans-serif;color:var(--mu)}
 </style>
 <script src="nube.js?v=36" defer></script>
-<script src="app.js?v=39" defer></script>
+<script src="app.js?v=43" defer></script>
 </head>
 <body>
 <noscript><div class="boot">Esta app necesita JavaScript activado.</div></noscript>

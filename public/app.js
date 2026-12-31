@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v39 · 29 dic 2026';
+const APP_V='v43 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -104,7 +104,7 @@ function cleanGeo(j){if(!j||typeof j!=='object'||!j.parcelas||typeof j.parcelas!
   o.parcelas[p]=r}
  return o}
 async function loadGeo(){try{const r=await fetch('parcelas_geo.json',{cache:'no-cache'});if(!r.ok)return;const g=cleanGeo(await r.json());if(!g)return;GEO=g;
- try{localStorage.setItem('geo_v1',JSON.stringify(g))}catch(e){}if(USER&&tab==='abo'&&campoV==='par'&&!editing())render()}catch(e){}}
+ try{localStorage.setItem('geo_v1',JSON.stringify(g))}catch(e){}if(USER&&tab==='par'&&!editing())render()}catch(e){}}
 
 /* Datos SIGPAC: lo escrito a mano manda sobre lo automático */
 const mv=x=>{const t=String(x==null?'':x).trim();return t===''?null:num(t)};
@@ -344,8 +344,9 @@ function head(){const c=cur();
  <label style="margin:8px 0;display:flex;gap:8px;align-items:center"><input type="checkbox" id="ncc" checked style="width:auto;margin:0"> Copiar pedazos y jornaleros de la campaña actual</label>
  <div class="row"><button class="btn" data-a="savec">Crear campaña</button><button class="btn o" data-a="cancelc">Cancelar</button></div></div>`:''}`}
 
-function nav(){const t=[['res','📊','Resumen'],['kil','🫒','Kilos'],['jor','👷','Jornales'],['abo','🌿','Campo'],['gas','💶','Gastos'],['fue','🚜','Mis jornales'],['pac','🏛️','PAC']];
- return `<nav>${t.map(x=>`<button data-a="tab" data-v="${x[0]}" class="${tab===x[0]?'on':''}"><span>${x[1]}</span>${x[2]}</button>`).join('')}</nav>`}
+function nav(){const t=[['res','📊','Resumen'],['kil','🫒','Kilos'],['jor','👷','Jornales'],['abo','🌿','Tratamientos'],['gas','💶','Gastos'],['par','🗺️','Parcelas'],['fue','🚜','Mis jornales'],['pac','🏛️','PAC']];
+ const act=t.find(x=>x[0]===tab)||['','📊','Comparar'];
+ return `<details class="menu"><summary>☰ Menú · ${act[1]} ${act[2]}</summary><nav>${t.map(x=>`<button data-a="tab" data-v="${x[0]}" class="${tab===x[0]?'on':''}"><span>${x[1]}</span>${x[2]}</button>`).join('')}</nav></details>`}
 
 function bars(o,f){const e=Object.entries(o).sort((a,b)=>b[1]-a[1]);if(!e.length)return '<div class="empty">Sin datos todavía</div>';
  const mx=Math.max(...e.map(x=>x[1]),1);
@@ -738,7 +739,7 @@ function pdfCuaderno(c){
 }
 const pdfCard=c=>`<details class="card dd" data-od="pdf"${od('pdf')}><summary>📄 Cuaderno en PDF<small>Datos de la explotación y descarga</small></summary><div style="margin-top:12px">${EXPL.map(([k,l])=>`<label style="display:block;margin-bottom:8px">${l}<input type="text" maxlength="120" data-t="c" data-f="${k}" value="${esc(c[k]||'')}"></label>`).join('')}<button class="btn" style="width:100%" data-a="pdf">Descargar PDF</button></div></details>`;
 function vCampo(){ens(cur());
- return pdfCard(cur())+`<div class="seg">${[['abo','Abono'],['tra','Tratamientos'],['par','Parcelas']].map(([k,l])=>`<button type="button" data-a="campov" data-v="${k}" class="${k===campoV?'on':''}">${l}</button>`).join('')}</div>`+({abo:vAbo,tra:vTra,par:vPar}[campoV]||vAbo)()}
+ return pdfCard(cur())+`<div class="seg">${[['abo','Abono'],['tra','T. Fitosanitarios']].map(([k,l])=>`<button type="button" data-a="campov" data-v="${k}" class="${k===campoV?'on':''}">${l}</button>`).join('')}</div>`+({abo:vAbo,tra:vTra}[campoV]||vAbo)()}
 function trRow(c,t){const l=psLibre(t),act=l&&l>today()&&t.date<=today(),id=`data-t="t" data-id="${t.id}"`,miss=trMissing(c,t),late=trLate(t);
  const inp=(f,ty)=>`<input type="${ty}" ${ty==='number'?'step="any" inputmode="decimal"':''} ${id} data-f="${f}" value="${esc(t[f]||'')}">`;
  const pl=PLAGAS.includes(t.plaga)||!t.plaga?PLAGAS:[...PLAGAS,t.plaga];
@@ -878,7 +879,7 @@ function vFue(){const c=cur(),rows=[...c.fuera].sort((a,b)=>a.date<b.date?1:a.da
  ${rows.length?`<div class="tw"><table style="min-width:560px"><thead><tr><th>Fecha</th><th>Con quién</th><th>€</th><th>Nota</th><th></th></tr></thead><tbody>
  ${rows.map(g=>`<tr><td style="min-width:128px">${inp(g,'date','date')}</td><td style="min-width:110px">${inp(g,'who','text')}</td><td style="min-width:76px">${inp(g,'amount','number')}</td><td style="min-width:110px">${inp(g,'note','text')}</td><td><button class="x" data-a="delf" data-id="${g.id}">✕</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Todavía no has apuntado jornales tuyos.</div>'}</div>`}
 
-function render(){if(!authReady){$('#app').innerHTML='<p class="mu" style="padding:20px">Cargando…</p>';return}if(!USER){$('#app').innerHTML=vLogin();return}$('#app').innerHTML=head()+({res:vRes,kil:vKil,jor:vJor,abo:vCampo,gas:vGas,fue:vFue,pac:vPac,cmp:vCmp}[tab])()+nav();paint();setSync(syncMsg);document.querySelectorAll('#app .x:not([aria-label])').forEach(b=>b.setAttribute('aria-label','Borrar'))}
+function render(){if(!authReady){$('#app').innerHTML='<p class="mu" style="padding:20px">Cargando…</p>';return}if(!USER){$('#app').innerHTML=vLogin();return}$('#app').innerHTML=head()+nav()+({res:vRes,kil:vKil,jor:vJor,abo:vCampo,gas:vGas,par:vPar,fue:vFue,pac:vPac,cmp:vCmp}[tab])();paint();setSync(syncMsg);document.querySelectorAll('#app .x:not([aria-label])').forEach(b=>b.setAttribute('aria-label','Borrar'))}
 const val=id=>{const e=document.getElementById(id);return e?e.value:''};
 const focusId=id=>setTimeout(()=>{const e=document.getElementById(id);e&&e.focus()},0);
 
@@ -1010,7 +1011,7 @@ let barFn=null,barT=null,deferredPrompt=null,swReg=null;
 function hideBar(){const b=document.getElementById('bar');if(b)b.style.display='none';clearTimeout(barT)}
 function showBar(msg,label,fn,ms){let b=document.getElementById('bar');
  if(!b){b=document.createElement('div');b.id='bar';b.setAttribute('role','status');
-  b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));background:#26301a;color:#fff;padding:6px 6px 6px 16px;border-radius:99px;font-size:14px;z-index:9;align-items:center;gap:10px;white-space:nowrap;max-width:94vw;box-shadow:0 6px 18px rgba(0,0,0,.3)';
+  b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:#26301a;color:#fff;padding:6px 6px 6px 16px;border-radius:99px;font-size:14px;z-index:9;align-items:center;gap:10px;white-space:nowrap;max-width:94vw;box-shadow:0 6px 18px rgba(0,0,0,.3)';
   b.innerHTML='<span></span><button type="button" data-a="bar" style="background:#e0b030;color:#1e3b24;border:0;border-radius:99px;padding:8px 14px;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer"></button>';
   document.body.appendChild(b)}
  b.firstChild.textContent=msg;b.lastChild.textContent=label;barFn=fn;b.style.display='flex';clearTimeout(barT);if(ms)barT=setTimeout(hideBar,ms)}
@@ -1060,10 +1061,10 @@ function refreshPrices(){let ch=false;const a=[PRECIOS.r[0][1],PRECIOS.r[1][1],P
  if(ch)save(true);if(USER&&!editing())render()}
 async function loadPrecios(){try{const r=await fetch('precios.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json();
  if(applyPrecios(j)){try{localStorage.setItem('precios_v1',JSON.stringify(j))}catch(e){}refreshPrices()}}catch(e){}}
-function tabFromHash(){const t=location.hash.slice(1);if(t==='tra'||t==='par'){campoV=t;return 'abo'}return ['res','kil','jor','abo','gas','fue','pac','cmp'].includes(t)?t:'res'}
+function tabFromHash(){const t=location.hash.slice(1);if(t==='tra'){campoV=t;return 'abo'}return ['res','kil','jor','abo','gas','par','fue','pac','cmp'].includes(t)?t:'res'}
 tab=tabFromHash();
 let hist=[],exitArmed=false;
-function toast(m){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:#26301a;color:#fff;padding:9px 14px;border-radius:99px;font-size:14px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none';document.body.appendChild(t)}t.textContent=m;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>{t.style.opacity=0},2000)}
+function toast(m){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:30px;background:#26301a;color:#fff;padding:9px 14px;border-radius:99px;font-size:14px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none';document.body.appendChild(t)}t.textContent=m;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>{t.style.opacity=0},2000)}
 function go(t){if(t===tab)return;hist.push(tab);tab=t;adding=false;try{history.pushState({tab:t,n:hist.length},'','#'+t)}catch(e){}render();window.scrollTo(0,0)}
 function backTab(){if(history.state&&history.state.tab===tab&&hist.length){history.back();return}if(hist.length)tab=hist.pop();else tab='res';adding=false;render();window.scrollTo(0,0)}
 window.addEventListener('popstate',e=>{const s=e.state;
