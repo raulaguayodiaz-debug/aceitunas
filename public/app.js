@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v47 · 29 dic 2026';
+const APP_V='v48 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -983,7 +983,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 document.addEventListener('change',e=>{const t=e.target,c=cur();
  if(t.id==='camp'){S.cur=t.value;simP=null;showAllRows={};save(true);render();return}
  if(t.id==='pin-m'){const o=pinGet();if(o){o.m=+t.value||0;pinPut(o)}return}
- if(t.id==='bk-f'){const f=t.files&&t.files[0];if(!f)return;if(f.size>5e6){$('#msg').textContent='Ese archivo es demasiado grande para ser una copia.';return}const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||!Array.isArray(o.camps)||!o.camps.length)throw 0;const ok=S.known,od=S.dels;S=o;cleanS();S.known=ok;S.dels=od;S.camps.forEach(x=>{norm(x);x.upd=Date.now()});if(!S.camps.some(x=>x.id===S.cur))S.cur=S.camps[0].id;save();render();$('#msg').textContent='Copia cargada correctamente.'}catch(err){$('#msg').textContent='No he podido leer ese archivo. Revisa que sea una copia válida.'}};r.readAsText(f);return}
+ if(t.id==='bk-f'){const f=t.files&&t.files[0];if(!f)return;if(f.size>5e6){$('#msg').textContent='Ese archivo es demasiado grande para ser una copia.';return}const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);
+ // Archivo de campañas sueltas: se añaden sin tocar las que ya hay.
+ if(o&&Array.isArray(o.nuevas)){const hay=new Set(S.camps.map(x=>x.name.trim().toLowerCase())),nv=o.nuevas.filter(x=>x&&x.name&&!hay.has(String(x.name).trim().toLowerCase()));
+  if(!nv.length){$('#msg').textContent='Esas campañas ya están en la app.';return}
+  const ok=S.known,od=S.dels,cu=S.cur,ids=new Set(nv.map(x=>x.id)),an=x=>+((/(\d{2})\/\d{2}/.exec(x.name)||[0,99])[1]);S.camps=S.camps.concat(nv);cleanS();S.known=ok;S.dels=od;if(Array.isArray(S.dels))S.dels=S.dels.filter(i=>!ids.has(i));
+  S.camps.forEach(x=>{if(ids.has(x.id)){norm(x);x.upd=Date.now()}});S.camps.sort((x,y)=>an(x)-an(y));S.cur=cu;save();render();$('#msg').textContent='Añadidas '+nv.length+' campañas.';return}
+ if(!o||!Array.isArray(o.camps)||!o.camps.length)throw 0;const ok=S.known,od=S.dels;S=o;cleanS();S.known=ok;S.dels=od;S.camps.forEach(x=>{norm(x);x.upd=Date.now()});if(!S.camps.some(x=>x.id===S.cur))S.cur=S.camps[0].id;save();render();$('#msg').textContent='Copia cargada correctamente.'}catch(err){$('#msg').textContent='No he podido leer ese archivo. Revisa que sea una copia válida.'}};r.readAsText(f);return}
  if(t.id==='fi-mes'){fiMes=t.value;render();return}
  if(t.dataset.fi){const w=c.workers.find(x=>x.id===t.dataset.id);if(!w)return;w.fich=w.fich||[];const d=t.dataset.d,k=t.dataset.fi;let f=w.fich.find(x=>x.id===t.dataset.r)||(!t.dataset.r&&w.fich.find(x=>x.date===d));if(!f){f={id:uid(),date:d,e:'',s:'',p:0};w.fich.push(f)}f[k]=k==='p'?Math.max(0,num(t.value)):t.value;save();paint();return}
  if(t.dataset.pdf){const w=c.workers.find(x=>x.id===t.dataset.pdf);if(w){const v=fuera_(w);t.checked?v.delete(t.dataset.d):v.add(t.dataset.d);w.nopdf=[...v];save()}return}
