@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v50 · 29 dic 2026';
+const APP_V='v51 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -156,6 +156,14 @@ function polPar(c,p){
  const ref=[c,...[...S.camps].reverse()].map(x=>((x.pdata||{})[p]||{}).sigpac).find(Boolean)||'';
  let m=/pol\.?\s*(\d+)\D*?parc?\.?\s*(\d+)/i.exec(ref)||/^\s*(\d+)\s*[:\/]\s*(\d+)\s*(?:[:\/]\s*\d+)?\s*$/.exec(ref);
  return m?'Pol. '+m[1]+' · Parc. '+m[2]:'';
+}
+// Pide al servidor los datos del SIGPAC y rellena la superficie y la referencia del pedazo.
+async function desdeSigpac(cid,n,po,pa){
+ const aviso=t=>showBar(t,'Vale',()=>{},8000);aviso('Consultando el SIGPAC…');
+ let j;try{const r=await fetch('api/parcela',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({nombre:n,po,pa})});j=await r.json()}catch(e){aviso('Sin conexión: vuelve a probar con cobertura');return}
+ if(!j.ok){aviso(j.error==='sesion'?'Vuelve a iniciar sesión':j.error||'No se ha podido consultar');return}
+ const c=S.camps.find(x=>x.id===cid);if(!c)return;const d=c.pdata[n]||(c.pdata[n]={});d.sigpac=j.ref;if(j.sup>0)d.ha=j.sup;
+ save();await loadGeo();render();aviso(n+': '+(j.sup>0?fm(j.sup)+' ha según SIGPAC':'referencia guardada'));
 }
 function geoBlock(c,p,i){const G=(GEO&&GEO.parcelas[p])||null,sg=sgVals(c,p),d=(c.pdata||{})[p]||{},pid=esc(p);
  const src=x=>x.src==='manual'?' <span class="ps">a mano</span>':x.src==='auto'?' <span class="ps g">SIGPAC</span>':'',val=(x,f)=>x.v==null?'—':f(x.v),kv=(l,v)=>`<div class="kv"><span>${l}</span><b>${v}</b></div>`;
@@ -807,12 +815,13 @@ function vPar(){const c=ens(cur());
  <div class="g"><label>Hectáreas${inp(p,'ha','number')}</label><label>Olivos<input type="number" inputmode="numeric" data-t="ol" data-p="${esc(p)}" value="${c.olivos[p]||''}"></label>
  <label>Variedad<input list="vars" autocomplete="off" data-t="pd" data-p="${esc(p)}" data-f="variedad" value="${esc(d.variedad||'')}"></label>
  <label>Secano o riego<select data-t="pd" data-p="${esc(p)}" data-f="riego">${opts(['Secano','Riego'],d.riego||'','<option value=""></option>')}</select></label>
- <label>Año de plantación${inp(p,'anyo','number')}</label><label>Ref. SIGPAC${inp(p,'sigpac','text','Pol:Parc:Rec')}</label></div>
+ <label>Año de plantación${inp(p,'anyo','number')}</label><label>Ref. SIGPAC${inp(p,'sigpac','text','Pol. 28 · Parc. 27')}</label></div>
+ <button class="btn o" style="width:100%;margin:8px 0" data-a="sgp" data-p="${esc(p)}">📡 Rellenar desde SIGPAC</button>
  <label>Notas${inp(p,'notas','text')}</label>
  <div style="margin-top:10px">${kv('Kilos recogidos','pkg',p)}${kv('Kg por olivo','pko',p)}${kv('Kg por hectárea','pkh',p)}${kv('Densidad','pdn',p)}${kv('Litros de aceite','plt',p)}${kv('Gastos directos','pcs',p)}</div>${geoBlock(c,p,i)}</div></details>`}).join('')||'<div class="empty">Añade tu primer pedazo.</div>'}
  ${geoIntro()}
  <p class="mu" style="margin:-6px 0 14px">Gastos directos: abono, tratamientos y gastos apuntados a ese pedazo, sin jornales.</p>
- <div class="card"><h2>Añadir pedazo</h2><div class="row"><input id="np" placeholder="Nombre" data-enter="addp" style="margin:0"><input id="np-o" type="number" inputmode="numeric" placeholder="Olivos" data-enter="addp" style="width:96px;margin:0"><button class="btn o" data-a="addp">Añadir</button></div>
+ <div class="card"><h2>Añadir pedazo</h2><div class="g" style="margin-bottom:8px"><label>Polígono<input id="np-pol" type="number" inputmode="numeric"></label><label>Parcela<input id="np-par" type="number" inputmode="numeric"></label></div><p class="mu" style="margin:0 0 8px">Con polígono y parcela, la superficie y el terreno se rellenan solos.</p><div class="row"><input id="np" placeholder="Nombre" data-enter="addp" style="margin:0"><input id="np-o" type="number" inputmode="numeric" placeholder="Olivos" data-enter="addp" style="width:96px;margin:0"><button class="btn o" data-a="addp">Añadir</button></div>
  <p class="mu" style="margin:8px 0 0">Para quitar un pedazo: Resumen → Ajustes de la campaña.</p></div>`}
 function vAbo(){const c=cur(),rows=[...c.abonos].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  const inp=(g,fl,t)=>`<input type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''} data-t="b" data-id="${g.id}" data-f="${fl}" value="${esc(g[fl]||'')}">`;
@@ -985,7 +994,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='cancelol'){document.getElementById('b-olw').innerHTML=olHtml();updOl();return}
  if(a==='usep'){c[b.dataset.f]=num(b.dataset.v);save();render();return}
  if(a==='usep3'){c.autoP=true;save();render();return}
- if(a==='addp'){const n=val('np').trim();if(n&&!c.parcels.includes(n)){c.parcels.push(n);c.olivos[n]=num(val('np-o'));openD['pz'+n]=true;save()}render();return}
+ if(a==='addp'){const n=val('np').trim();if(n&&!c.parcels.includes(n)){c.parcels.push(n);c.olivos[n]=num(val('np-o'));openD['pz'+n]=true;save();const po=num(val('np-pol')),pa=num(val('np-par'));if(po>0&&pa>0)desdeSigpac(c.id,n,po,pa)}render();return}
+ if(a==='sgp'){const n=b.dataset.p,m=/Pol\. (\d+) · Parc\. (\d+)/.exec(polPar(c,n));if(!m){showBar('Escribe antes la Ref. SIGPAC: Pol. 28 · Parc. 27','Vale',()=>{},7000);return}desdeSigpac(c.id,n,+m[1],+m[2]);return}
  if(a==='delp'){delete c.olivos[c.parcels.splice(+b.dataset.i,1)[0]];save();render();return}
  if(a==='delc'){if(was!=='c'){armed='c';render();return}S.dels=(S.dels||[]).concat(c.id);S.camps=S.camps.filter(x=>x.id!==c.id);S.cur=S.camps[0].id;save(true);render();return}
  if(a==='exp'){const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),dl=document.createElement('a');dl.href=u;dl.download='copia_aceituna_'+today()+'.json';document.body.appendChild(dl);dl.click();dl.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);$('#msg').textContent='Copia descargada en tu dispositivo.';return}
