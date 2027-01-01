@@ -400,22 +400,30 @@ return { sigpac, suelo, clima, cuenca };
 })();
 
 const CADA_DIAS = 10;
-const listaParcelas = env => {
-  let l; try { l = JSON.parse(env.PARCELAS_JSON || ''); } catch { throw new Error('Falta el secreto PARCELAS_JSON en Cloudflare, o no es válido'); }
-  return l.map(p => ({ nombre: String(p.nombre || '').trim(), pr: +p.pr, mu: +p.mu, ag: +(p.ag || 0), zo: +(p.zo || 0), po: +p.po, pa: +p.pa })).filter(p => p.nombre && p.pr && p.mu && p.po && p.pa);
+const filasExtra = async env => {
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS extras (nombre TEXT PRIMARY KEY, def TEXT NOT NULL)').run();
+  return (await env.DB.prepare('SELECT nombre, def FROM extras').all()).results.map(r => JSON.parse(r.def));
 };
+const delSecreto = env => { try { const l = JSON.parse(env.PARCELAS_JSON || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } };
+// Las del secreto PARCELAS_JSON más las que se dan de alta desde la app.
+async function listaParcelas(env) {
+  const m = new Map([...delSecreto(env), ...(await filasExtra(env))].map(p => [String(p.nombre || '').trim(), p]));
+  const l = [...m].map(([nombre, p]) => ({ nombre, pr: +p.pr, mu: +p.mu, ag: +(p.ag || 0), zo: +(p.zo || 0), po: +p.po, pa: +p.pa })).filter(p => p.nombre && p.pr && p.mu && p.po && p.pa);
+  if (!l.length) throw new Error('No hay parcelas: falta el secreto PARCELAS_JSON o no es válido');
+  return l;
+}
 const filasGeo = async env => {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS geo (nombre TEXT PRIMARY KEY, fecha TEXT, data TEXT NOT NULL)').run();
   return (await env.DB.prepare('SELECT nombre, fecha, data FROM geo').all()).results;
 };
 // Una parcela por llamada, la más atrasada: así no se agotan los límites de Cloudflare.
 // SIGPAC se renueva cada 10 días; suelo, cuenca y clima solo si faltan (o hay un año nuevo).
-async function actualizarParcela(env) {
-  const lista = listaParcelas(env), filas = new Map((await filasGeo(env)).map(r => [r.nombre, r]));
+async function actualizarParcela(env, solo) {
+  const lista = await listaParcelas(env), filas = new Map((await filasGeo(env)).map(r => [r.nombre, r]));
   const limite = new Date(Date.now() - CADA_DIAS * 864e5).toISOString().slice(0, 10);
   const pend = lista.filter(p => !filas.has(p.nombre) || filas.get(p.nombre).fecha <= limite)
     .sort((a, b) => ((filas.get(a.nombre) || {}).fecha || '').localeCompare((filas.get(b.nombre) || {}).fecha || ''));
-  const p = pend[0];
+  const p = solo ? lista.find(x => x.nombre === solo) : pend[0];
   if (!p) return { parcela: null, faltan: 0 };
   const ant = filas.has(p.nombre) ? JSON.parse(filas.get(p.nombre).data) : {}, out = { ...ant }, errores = {};
   delete out.errores; delete out.obsoleto;
@@ -498,6 +506,20 @@ export default {
     if (p === '/api/actualizar-ss') {
       try { return json({ ok: true, ...(await actualizarSS(env)) }); }
       catch (e) { return json({ ok: false, error: e.message }, 502); }
+    }
+    // Alta de un pedazo por polígono y parcela: consulta el SIGPAC y lo deja para actualizarse solo.
+    if (p === '/api/parcela' && req.method === 'POST') {
+      const b = await req.json().catch(() => ({}));
+      const nombre = String(b.nombre || '').trim().slice(0, 60), po = Math.trunc(+b.po), pa = Math.trunc(+b.pa);
+      if (!nombre || !(po > 0 && po < 100000) || !(pa > 0 && pa < 100000)) return json({ ok: false, error: 'Faltan el nombre, el polígono o la parcela' }, 400);
+      const ref = delSecreto(env)[0] || {};
+      const def = { nombre, pr: +ref.pr || 23, mu: +ref.mu || 2, ag: 0, zo: 0, po, pa };
+      let sg;
+      try { sg = (await Geo.sigpac(def)).resumen; } catch (e) { return json({ ok: false, error: 'SIGPAC no ha devuelto esa parcela: ' + String(e.message).slice(0, 120) }, 502); }
+      await filasExtra(env);
+      await env.DB.prepare('INSERT OR REPLACE INTO extras VALUES (?, ?)').bind(nombre, JSON.stringify(def)).run();
+      try { await actualizarParcela(env, nombre); } catch (e) { console.warn('parcelas:', e.message); }
+      return json({ ok: true, sup: sg.sup, ref: `${def.pr}/${def.mu} · Pol. ${po} · Parc. ${pa}` });
     }
     if (p === '/api/actualizar-parcelas') {
       try { return json({ ok: true, ...(await actualizarParcela(env)) }); }
