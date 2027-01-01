@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v51 · 29 dic 2026';
+const APP_V='v52 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -364,7 +364,18 @@ function head(){const c=cur();
  <label style="margin:8px 0;display:flex;gap:8px;align-items:center"><input type="checkbox" id="ncc" checked style="width:auto;margin:0"> Copiar pedazos y jornaleros de la campaña actual</label>
  <div class="row"><button class="btn" data-a="savec">Crear campaña</button><button class="btn o" data-a="cancelc">Cancelar</button></div></div>`:''}`}
 
-function nav(){const t=[['res','📊','Resumen'],['kil','🫒','Kilos'],['jor','👷','Jornales'],['abo','🌿','Tratamientos'],['gas','💶','Gastos'],['par','🗺️','Parcelas'],['fue','🚜','Mis jornales'],['pac','🏛️','PAC']];
+function vAju(){const c=cur();return `<div class="card"><h2>⚙️ Ajustes de la campaña</h2><div>
+ <label>Nombre<input data-t="c" data-f="name" value="${esc(c.name)}"></label>
+ <div class="g" style="margin-top:8px"><label>Precio general (€/litro)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="price" value="${c.price}"></label>
+ <label>Precio por hora (€)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="phora" value="${c.phora>0?c.phora:''}"></label>${c.jornal>0?`<label>Precio por jornal antiguo (se usa sin precio por hora)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="jornal" value="${c.jornal}"></label>`:''}<label>Seguridad Social por jornal (€)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="ssdia" value="${c.ssdia>0?c.ssdia:''}" placeholder="Automático (${f2(ssDia(c))})"></label></div>
+ <label style="display:flex;gap:8px;align-items:center;margin:4px 0 10px;font-size:14px;color:var(--ink)"><input type="checkbox" id="autoP"${autoOn(c)?' checked':''} style="width:auto;margin:0"> Aplicar automáticamente los precios vigentes</label>
+ <div class="g"><label>Virgen extra · vuelo (€/L)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="pVE" value="${autoOn(c)?PRECIOS.r[0][1]:c.pVE||''}"${autoOn(c)?' readonly':''}></label><label>Virgen · revuelta (€/L)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="pV" value="${autoOn(c)?PRECIOS.r[1][1]:c.pV||''}"${autoOn(c)?' readonly':''}></label><label>Lampante · suelo (€/L)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="pL" value="${autoOn(c)?PRECIOS.r[2][1]:c.pL||''}"${autoOn(c)?' readonly':''}></label></div>
+ <p class="mu" style="margin:0 0 10px">Ingresos: vuelo con el precio del virgen extra, revuelta con el del virgen y suelo con el del lampante. Si una entrada no tiene tipo o el precio está vacío, se usa el precio general.</p>
+ <div style="margin-bottom:12px"><label>Ingresos por kilos: cifra manual (€, opcional)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="ingOver" value="${c.ingOver||''}" placeholder="Vacío = se calcula solo"></label></div>
+ <label>Pedazos y número de olivos</label>${c.parcels.map((p,i)=>`<div class="row" style="margin:4px 0"><span style="flex:1">${esc(p)}</span><input type="number" inputmode="numeric" data-t="ol" data-p="${esc(p)}" value="${c.olivos[p]||''}" placeholder="olivos" style="width:96px;margin:0"><button class="x" data-a="delp" data-i="${i}">✕</button></div>`).join('')}<div style="height:6px"></div>
+ <div class="row"><input id="np" placeholder="Nuevo pedazo" data-enter="addp" style="margin:0"><input id="np-o" type="number" inputmode="numeric" placeholder="Olivos" data-enter="addp" style="width:96px;margin:0"><button class="btn o" data-a="addp">Añadir</button></div>
+ ${S.camps.length>1?`<div style="margin-top:14px"><button class="btn d" data-a="delc">${armed==='c'?'¿Seguro? Se borra con todos sus datos':'Borrar esta campaña'}</button></div>`:''}</div></div>`}
+function nav(){const t=[['res','📊','Resumen'],['kil','🫒','Kilos'],['jor','👷','Jornales'],['abo','🌿','Tratamientos'],['gas','💶','Gastos'],['par','🗺️','Parcelas'],['fue','🚜','Mis jornales'],['pac','🏛️','PAC'],['aju','⚙️','Ajustes de campaña']];
  return `<details class="menu"><summary aria-label="Menú"><b>☰</b><span>Menú</span></summary><nav>${t.map(x=>`<button data-a="tab" data-v="${x[0]}" class="${tab===x[0]?'on':''}"><span>${x[1]}</span>${x[2]}</button>`).join('')}</nav></details>`}
 
 function bars(o,f){const e=Object.entries(o).sort((a,b)=>b[1]-a[1]);if(!e.length)return '<div class="empty">Sin datos todavía</div>';
@@ -430,19 +441,8 @@ function vRes(){const c=cur(),r=calc(c);
  <div class="card"><h2>Gastos por concepto</h2>${bars(gc,eur)}</div>
  ${S.camps.length>1?'<button class="btn o" data-a="tab" data-v="cmp" style="width:100%;margin:0 0 14px">📊 Comparar campañas</button>':''}
  ${installCard()}
- <details class="card" id="setd"${setOpen?' open':''}><summary>⚙️ Ajustes de la campaña</summary><div style="margin-top:12px">
- <label>Nombre<input data-t="c" data-f="name" value="${esc(c.name)}"></label>
- <div class="g" style="margin-top:8px"><label>Precio general (€/litro)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="price" value="${c.price}"></label>
- <label>Precio por hora (€)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="phora" value="${c.phora>0?c.phora:''}"></label>${c.jornal>0?`<label>Precio por jornal antiguo (se usa sin precio por hora)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="jornal" value="${c.jornal}"></label>`:''}<label>Seguridad Social por jornal (€)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="ssdia" value="${c.ssdia>0?c.ssdia:''}" placeholder="Automático (${f2(ssDia(c))})"></label></div>
- <label style="display:flex;gap:8px;align-items:center;margin:4px 0 10px;font-size:14px;color:var(--ink)"><input type="checkbox" id="autoP"${autoOn(c)?' checked':''} style="width:auto;margin:0"> Aplicar automáticamente los precios vigentes</label>
- <div class="g"><label>Virgen extra · vuelo (€/L)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="pVE" value="${autoOn(c)?PRECIOS.r[0][1]:c.pVE||''}"${autoOn(c)?' readonly':''}></label><label>Virgen · revuelta (€/L)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="pV" value="${autoOn(c)?PRECIOS.r[1][1]:c.pV||''}"${autoOn(c)?' readonly':''}></label><label>Lampante · suelo (€/L)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="pL" value="${autoOn(c)?PRECIOS.r[2][1]:c.pL||''}"${autoOn(c)?' readonly':''}></label></div>
- <p class="mu" style="margin:0 0 10px">Ingresos: vuelo con el precio del virgen extra, revuelta con el del virgen y suelo con el del lampante. Si una entrada no tiene tipo o el precio está vacío, se usa el precio general.</p>
- <div style="margin-bottom:12px"><label>Ingresos por kilos: cifra manual (€, opcional)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="ingOver" value="${c.ingOver||''}" placeholder="Vacío = se calcula solo"></label></div>
- <label>Pedazos y número de olivos</label>${c.parcels.map((p,i)=>`<div class="row" style="margin:4px 0"><span style="flex:1">${esc(p)}</span><input type="number" inputmode="numeric" data-t="ol" data-p="${esc(p)}" value="${c.olivos[p]||''}" placeholder="olivos" style="width:96px;margin:0"><button class="x" data-a="delp" data-i="${i}">✕</button></div>`).join('')}<div style="height:6px"></div>
- <div class="row"><input id="np" placeholder="Nuevo pedazo" data-enter="addp" style="margin:0"><input id="np-o" type="number" inputmode="numeric" placeholder="Olivos" data-enter="addp" style="width:96px;margin:0"><button class="btn o" data-a="addp">Añadir</button></div>
- ${S.camps.length>1?`<div style="margin-top:14px"><button class="btn d" data-a="delc">${armed==='c'?'¿Seguro? Se borra con todos sus datos':'Borrar esta campaña'}</button></div>`:''}</div></details>
  ${secCard()}
- <div class="card"><h2>Copia de seguridad</h2><p class="mu" style="margin:0 0 10px">Tus datos se guardan en tu cuenta de Firebase. También puedes descargar un archivo de copia en tu dispositivo o cargar uno guardado anteriormente.</p>
+ <div class="card"><h2>Copia de seguridad</h2><p class="mu" style="margin:0 0 10px">Tus datos se guardan en la nube (Cloudflare). También puedes descargar un archivo de copia en tu dispositivo o cargar uno guardado anteriormente.</p>
  <input type="file" id="bk-f" accept=".json,application/json" style="display:none">
  <div class="row"><button class="btn" data-a="exp">📥 Guardar copia</button><button class="btn o" data-a="imp">📤 Cargar copia</button></div><div class="mu" id="msg" style="margin-top:6px"></div>
  <div style="margin-top:12px"><button class="btn o" data-a="logout">Cerrar sesión</button></div>
@@ -500,7 +500,7 @@ function prodCard(c){const dp=dayProd(c),rows=dp.rows,tk=sum(rows,r=>r.kg),tj=su
  <div class="kv"><span>Coste de recoger cada kg</span><b data-calc="cjkg"></b></div>
  <div class="kv"><span>Jornales por litro de aceite</span><b data-calc="cjl"></b></div>
  <div class="kv"><span>Jornales sobre el total de gastos</span><b data-calc="pjor"></b></div>
- ${hayPrecio(c)?'':'<p class="mu" style="margin:6px 0 0">Pon el precio por hora en Resumen → Ajustes para ver los costes.</p>'}
+ ${hayPrecio(c)?'':'<p class="mu" style="margin:6px 0 0">Pon el precio por hora en Menú → Ajustes de campaña para ver los costes.</p>'}
  ${cmp}${det}${gap?`<p class="mu" style="margin:10px 0 0">${gap}. Esos días no entran en la gráfica.</p>`:''}</div>`}
 /* ---- Jornales: pagos y rentabilidad por parcela ---- */
 function parcelProfit(c){const r=calc(c);ens(c);
@@ -523,7 +523,7 @@ function profCard(c){const pp=parcelProfit(c),rows=pp.rows;
  const chart=sorted.length>1?cmpChart(sorted.map(x=>({lab:(x.p||'Sin pedazo').slice(0,10),v:val(x),q:{kg:x.kg||1},cur:false})),'ben',useHa?'beneficio por hectárea':'beneficio por pedazo'):'';
  const list=sorted.map(x=>`<div class="kv"><span><b>${esc(x.p||'Sin pedazo')}</b> · ${fm(x.kg)} kg</span><b class="${neg(x.ben).trim()}">${sg(x.ben)}</b></div>
  <div class="mu" style="margin:-3px 0 10px;font-size:12.5px">Ingresos ${eur(x.ing)} · Gastos ${eur(x.dir)} · Jornales ${eur(x.jor)}${x.ha>0?' · '+sg(x.ben/x.ha)+'/ha':''}${x.kgj>0?' · '+fm(x.kgj)+' kg por jornal':''}</div>`).join('');
- const genT=pp.gen+pp.genJor,cierre=c.ingOver>0?'<p class="mu" style="margin:8px 0 0">Tienes una cifra manual de ingresos en Ajustes. Aquí se usan los kilos apuntados, por eso el total puede no coincidir con el Resumen.</p>'
+ const genT=pp.gen+pp.genJor,cierre=c.ingOver>0?'<p class="mu" style="margin:8px 0 0">Tienes una cifra manual de ingresos en Ajustes de campaña. Aquí se usan los kilos apuntados, por eso el total puede no coincidir con el Resumen.</p>'
   :`<div class="kv" style="margin-top:6px"><span>Gastos generales (sin pedazo)</span><b>${genT>0?'−':''}${eur(genT)}</b></div>
  <div class="kv"><span>PAC</span><b>+${eur(pp.pac)}</b></div>
  <div class="kv" style="font-weight:700"><span>Beneficio de la campaña</span><b class="${neg(pp.r.ben).trim()}">${sg(pp.r.ben)}</b></div>`;
@@ -822,7 +822,7 @@ function vPar(){const c=ens(cur());
  ${geoIntro()}
  <p class="mu" style="margin:-6px 0 14px">Gastos directos: abono, tratamientos y gastos apuntados a ese pedazo, sin jornales.</p>
  <div class="card"><h2>Añadir pedazo</h2><div class="g" style="margin-bottom:8px"><label>Polígono<input id="np-pol" type="number" inputmode="numeric"></label><label>Parcela<input id="np-par" type="number" inputmode="numeric"></label></div><p class="mu" style="margin:0 0 8px">Con polígono y parcela, la superficie y el terreno se rellenan solos.</p><div class="row"><input id="np" placeholder="Nombre" data-enter="addp" style="margin:0"><input id="np-o" type="number" inputmode="numeric" placeholder="Olivos" data-enter="addp" style="width:96px;margin:0"><button class="btn o" data-a="addp">Añadir</button></div>
- <p class="mu" style="margin:8px 0 0">Para quitar un pedazo: Resumen → Ajustes de la campaña.</p></div>`}
+ <p class="mu" style="margin:8px 0 0">Para quitar un pedazo: Menú → Ajustes de campaña.</p></div>`}
 function vAbo(){const c=cur(),rows=[...c.abonos].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  const inp=(g,fl,t)=>`<input type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''} data-t="b" data-id="${g.id}" data-f="${fl}" value="${esc(g[fl]||'')}">`;
  const pb={};c.abonos.forEach(a=>{const p=a.parcel||'Sin pedazo';pb[p]=(pb[p]||0)+a.amount});
@@ -899,7 +899,7 @@ function vFue(){const c=cur(),rows=[...c.fuera].sort((a,b)=>a.date<b.date?1:a.da
  ${rows.length?`<div class="tw"><table style="min-width:560px"><thead><tr><th>Fecha</th><th>Con quién</th><th>€</th><th>Nota</th><th></th></tr></thead><tbody>
  ${rows.map(g=>`<tr><td style="min-width:128px">${inp(g,'date','date')}</td><td style="min-width:110px">${inp(g,'who','text')}</td><td style="min-width:76px">${inp(g,'amount','number')}</td><td style="min-width:110px">${inp(g,'note','text')}</td><td><button class="x" data-a="delf" data-id="${g.id}">✕</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Todavía no has apuntado jornales tuyos.</div>'}</div>`}
 
-function render(){if(!authReady){$('#app').innerHTML='<p class="mu" style="padding:20px">Cargando…</p>';return}if(!USER){$('#app').innerHTML=vLogin();return}$('#app').innerHTML=head()+({res:vRes,kil:vKil,jor:vJor,abo:vCampo,gas:vGas,par:vPar,fue:vFue,pac:vPac,cmp:vCmp}[tab])();paint();setSync(syncMsg);document.querySelectorAll('#app .x:not([aria-label])').forEach(b=>b.setAttribute('aria-label','Borrar'))}
+function render(){if(!authReady){$('#app').innerHTML='<p class="mu" style="padding:20px">Cargando…</p>';return}if(!USER){$('#app').innerHTML=vLogin();return}$('#app').innerHTML=head()+({aju:vAju,res:vRes,kil:vKil,jor:vJor,abo:vCampo,gas:vGas,par:vPar,fue:vFue,pac:vPac,cmp:vCmp}[tab])();paint();setSync(syncMsg);document.querySelectorAll('#app .x:not([aria-label])').forEach(b=>b.setAttribute('aria-label','Borrar'))}
 const val=id=>{const e=document.getElementById(id);return e?e.value:''};
 const focusId=id=>setTimeout(()=>{const e=document.getElementById(id);e&&e.focus()},0);
 
@@ -1088,7 +1088,7 @@ function refreshPrices(){let ch=false;const a=[PRECIOS.r[0][1],PRECIOS.r[1][1],P
  if(ch)save(true);if(USER&&!editing())render()}
 async function loadPrecios(){try{const r=await fetch('precios.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json();
  if(applyPrecios(j)){try{localStorage.setItem('precios_v1',JSON.stringify(j))}catch(e){}refreshPrices()}}catch(e){}}
-function tabFromHash(){const t=location.hash.slice(1);if(t==='tra'){campoV=t;return 'abo'}return ['res','kil','jor','abo','gas','par','fue','pac','cmp'].includes(t)?t:'res'}
+function tabFromHash(){const t=location.hash.slice(1);if(t==='tra'){campoV=t;return 'abo'}return ['res','kil','jor','abo','gas','par','fue','pac','aju','cmp'].includes(t)?t:'res'}
 tab=tabFromHash();
 let hist=[],exitArmed=false;
 function toast(m){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:30px;background:#26301a;color:#fff;padding:9px 14px;border-radius:99px;font-size:14px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none';document.body.appendChild(t)}t.textContent=m;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>{t.style.opacity=0},2000)}
