@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v48 · 29 dic 2026';
+const APP_V='v50 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -13,17 +13,17 @@ const sn=v=>{const x=typeof v==='number'?v:parseFloat(String(v==null?'':v).repla
 const sd=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v))?String(v):'';
 const ss=(v,m)=>String(v==null?'':v).replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,m||300);
 const pnm=v=>{const x=ss(v,60).trim();return BAD_KEY.test(x)?x+'_':x};
-const NUMK=new Set(['kg','rend','amount','price','jornal','ssdia','sacos','precio','olivos','ingOver','pVE','pV','pL','ps','sup','ha','anyo','cant']);
+const NUMK=new Set(['kg','rend','amount','price','jornal','phora','ssdia','sacos','precio','olivos','ingOver','pVE','pV','pL','ps','sup','ha','anyo','cant']);
 const arr=v=>Array.isArray(v)?v.slice(0,5000):[];
 function cleanRec(r){const o={};if(!r||typeof r!=='object'||Array.isArray(r))return {id:uid()};
  for(const k of Object.keys(r)){if(!/^[A-Za-z]\w{0,30}$/.test(k)||BAD_KEY.test(k))continue;const v=r[k];
   o[k]=k==='id'?sid(v):(k==='date'||k==='anot')?sd(v):k==='parcel'?pnm(v):NUMK.has(k)?sn(v):typeof v==='string'?ss(v):typeof v==='boolean'?v:typeof v==='number'?(Number.isFinite(v)?v:0):''}
  if(!o.id)o.id=uid();return o}
-const CAMP_KEYS=['id','name','price','jornal','ssdia','pVE','pV','pL','ingOver','autoP','parcels','olivos','pdata','workers','kilos','gastos','abonos','fuera','pac','tratas','titular','finca','cultivos','iteaf','ord','upd'];
+const CAMP_KEYS=['id','name','price','jornal','phora','ssdia','pVE','pV','pL','ingOver','autoP','parcels','olivos','pdata','workers','kilos','gastos','abonos','fuera','pac','tratas','titular','finca','cultivos','iteaf','ord','upd'];
 function clean(c){if(!c||typeof c!=='object')return c;
  for(const k of Object.keys(c))if(!CAMP_KEYS.includes(k))delete c[k];
  c.id=sid(c.id);c.name=ss(c.name,80);
- for(const k of ['price','jornal','ssdia','pVE','pV','pL','ingOver','ord','upd'])if(k in c)c[k]=sn(c[k]);
+ for(const k of ['price','jornal','phora','ssdia','pVE','pV','pL','ingOver','ord','upd'])if(k in c)c[k]=sn(c[k]);
  if('autoP' in c&&typeof c.autoP!=='boolean')delete c.autoP;
  c.parcels=[...new Set(arr(c.parcels).map(pnm).filter(Boolean))];
  if(c.olivos&&typeof c.olivos==='object'){const o={};for(const k of Object.keys(c.olivos)){const p=pnm(k);if(p)o[p]=sn(c.olivos[k])}c.olivos=o}else delete c.olivos;
@@ -151,6 +151,12 @@ function margenRef(c,p,id,pend){const e0=v=>(v<0?'−':'+')+eur(Math.abs(v)).rep
  if(id==='olivo_r')return{res:'Sin referencia propia (tus datos son de secano)',det:'El informe del Ministerio sobre redes de olivar compara sistemas de secano y regadío; consúltalo o pide un estudio a tu técnico.',src:''};
  return{res:'Sin referencia cargada',det:'No he encontrado una cifra pública fiable para este cultivo.',src:''}}
 
+// Polígono y parcela a partir de la referencia SIGPAC; si esta campaña no la tiene, se toma de otra.
+function polPar(c,p){
+ const ref=[c,...[...S.camps].reverse()].map(x=>((x.pdata||{})[p]||{}).sigpac).find(Boolean)||'';
+ let m=/pol\.?\s*(\d+)\D*?parc?\.?\s*(\d+)/i.exec(ref)||/^\s*(\d+)\s*[:\/]\s*(\d+)\s*(?:[:\/]\s*\d+)?\s*$/.exec(ref);
+ return m?'Pol. '+m[1]+' · Parc. '+m[2]:'';
+}
 function geoBlock(c,p,i){const G=(GEO&&GEO.parcelas[p])||null,sg=sgVals(c,p),d=(c.pdata||{})[p]||{},pid=esc(p);
  const src=x=>x.src==='manual'?' <span class="ps">a mano</span>':x.src==='auto'?' <span class="ps g">SIGPAC</span>':'',val=(x,f)=>x.v==null?'—':f(x.v),kv=(l,v)=>`<div class="kv"><span>${l}</span><b>${v}</b></div>`;
  const inp=(f,l,ph)=>`<label>${l}<input type="text" inputmode="decimal" autocomplete="off" data-t="pd" data-p="${pid}" data-f="${f}" value="${esc(d[f]||'')}"${ph?` placeholder="${ph}"`:''}></label>`;
@@ -195,7 +201,7 @@ function geoIntro(){const n=GEO?Object.keys(GEO.parcelas).length:0,fe=GEO&&GEO.g
  <p class="mu" style="margin:0 0 8px">${GEO?`Hay datos automáticos de ${n} pedazo${n===1?'':'s'}. Puedes corregir a mano los del SIGPAC en cada ficha.`:'Todavía no hay datos automáticos. Los reúne el servidor de Cloudflare solo, una parcela en cada pasada. Mientras tanto puedes escribir a mano los datos del SIGPAC en cada pedazo.'}</p>
  <p style="margin:8px 0 0;font-size:13.5px" class="mu"><b>Fuentes.</b> SIGPAC (FEGA, Ministerio de Agricultura): superficie, uso, pendiente y coeficiente de regadío. SoilGrids 2.0 (ISRIC, CC BY 4.0): suelo a 250 m. ERA5-Land (Copernicus Climate Change Service), servido por Open-Meteo.com (CC BY 4.0): temperaturas y lluvia de los últimos 10 años en celdas de unos 9 km. Ministerio para la Transición Ecológica: demarcación hidrográfica.</p>
  <p style="margin:8px 0 0;font-size:13.5px" class="mu"><b>Límites.</b> El suelo y el clima salen de mapas de baja resolución: en sierras la temperatura real de una parcela puede ser más fría o más cálida que la de su celda. La aptitud de cultivos aplica reglas generales y no tiene en cuenta la profundidad del suelo, el agua disponible ni las variedades. Los márgenes son aproximaciones con datos públicos y no incluyen la inversión de plantar.</p></div></details>`}
-const NUMF=['kg','rend','amount','price','jornal','ssdia','sacos','precio','olivos','ingOver','pVE','pV','pL','ps','sup','ha','anyo','cant'];
+const NUMF=['kg','rend','amount','price','jornal','phora','ssdia','sacos','precio','olivos','ingOver','pVE','pV','pL','ps','sup','ha','anyo','cant'];
 const $=s=>document.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -208,7 +214,7 @@ const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOS
 const fdate=d=>d?d.split('-').reverse().join('/'):'';
 let S,tab='res',armed=null,adding=false,lastDate='',lastParcel='';
 
-function newCamp(name,from){return{id:uid(),name,price:3.56,pVE:PRECIOS.r[0][1],pV:PRECIOS.r[1][1],pL:PRECIOS.r[2][1],jornal:0,
+function newCamp(name,from){return{id:uid(),name,price:3.56,pVE:PRECIOS.r[0][1],pV:PRECIOS.r[1][1],pL:PRECIOS.r[2][1],jornal:0,phora:from&&from.phora||0,
  parcels:from?[...from.parcels]:['Laguna','Cabaña','Habanero','Lagunillas'],
  olivos:from?{...from.olivos}:{Laguna:65,Cabaña:95,Habanero:190,Lagunillas:170},
  workers:(from?from.workers:[]).map(w=>({id:uid(),name:w.name,cj:w.cj!==false,ss:!!w.ss,dni:w.dni||'',naf:w.naf||'',days:[]})),
@@ -280,11 +286,16 @@ const ssDia=(c,d)=>{if(c.ssdia>0)return c.ssdia;const a=+String(d||today()).slic
 const ssSum=(c,w)=>w.ss?sum(w.days,d=>ssDia(c,d)):0;
 fetch('cuotas.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(j=>{let n=0;for(const [a,v] of Object.entries(j))if(v>8&&v<30&&CUOTAS[a]!==v){CUOTAS[a]=v;n=1}if(n)paint()}).catch(()=>{});
 // Quien no cobra (casilla desmarcada) cuenta sus jornales, pero no suman dinero.
-const cobra=w=>w.cj!==false,diasPag=c=>sum(c.workers,w=>cobra(w)?w.days.length:0);
+const cobra=w=>w.cj!==false,hayPrecio=c=>c.phora>0||c.jornal>0;
+// Con precio por hora se paga según las horas apuntadas; si no, el precio antiguo por jornal.
+const minsDia=(w,d)=>sum((w.fich||[]).filter(f=>f.date===d),mins);
+const costeDia=(c,w,d)=>c.phora>0?minsDia(w,d)/60*c.phora:c.jornal||0;
+const costeW=(c,w)=>cobra(w)?Math.round(sum(w.days,d=>costeDia(c,w,d))*100)/100:0;
+const costeTotal=c=>sum(c.workers,w=>costeW(c,w));
 function calc(c){const kg=sum(c.kilos,k=>k.kg),wr=c.kilos.filter(k=>k.rend>0),wk=sum(wr,k=>k.kg);
  const rend=wk?sum(wr,k=>k.kg*k.rend)/wk:0,litros=kg*rend/100,ing=c.ingOver>0?c.ingOver:sum(c.kilos,k=>k.kg*(k.rend>0?k.rend:rend)/100*priceOf(c,k.tipo));
  const seg=sum(c.workers,w=>ssSum(c,w));
- const dias=sum(c.workers,w=>w.days.length),jor=diasPag(c)*c.jornal,gas=sum(c.gastos,g=>g.amount)+sum(c.abonos||[],g=>g.amount)+sum(c.tratas||[],t=>t.amount)+jor+seg;
+ const dias=sum(c.workers,w=>w.days.length),jor=costeTotal(c),gas=sum(c.gastos,g=>g.amount)+sum(c.abonos||[],g=>g.amount)+sum(c.tratas||[],t=>t.amount)+jor+seg;
  const pac=sum(c.pac||[],p=>p.amount);return{kg,rend,litros,ing,pac,dias,jor,seg,gas,ben:ing+pac-gas,clit:litros>0?gas/litros:0,ckg:kg>0?gas/kg:0,pmin:litros>0?Math.max(0,(gas-pac)/litros):0,pmed:litros>0?ing/litros:0,kjor:dias>0?kg/dias:0}}
 function calcMap(){const c=cur(),r=calc(c),m={};
  m.kg=fm(r.kg)+' kg';m.rend=r.rend?fm(r.rend)+' %':'—';m.litros=fm(r.litros)+' L';m.ing=eur(r.ing);
@@ -304,7 +315,7 @@ function calcMap(){const c=cur(),r=calc(c),m={};
  m.tha=fm(tha)+' ha';m.tol=fm(tol);m.tkh=hh>0&&kh>0?fm(kh/hh)+' kg/ha':'—';m.tko=oo>0&&ko>0?fm(ko/oo)+' kg':'—';
  {const dj=r.dias>0;m.kjor=dj&&r.kg>0?fm(r.kg/r.dias)+' kg':'—';m.ljor=dj&&r.litros>0?fm(r.litros/r.dias)+' L':'—';
   m.jk1000=dj&&r.kg>0?fm(Math.round(r.dias/r.kg*10000)/10)+' jornales':'—';
-  m.cjkg=dj&&r.kg>0&&c.jornal>0?f2(r.jor/r.kg)+' €/kg':'—';m.cjl=dj&&r.litros>0&&c.jornal>0?f2(r.jor/r.litros)+' €/L':'—';
+  m.cjkg=dj&&r.kg>0&&hayPrecio(c)?f2(r.jor/r.kg)+' €/kg':'—';m.cjl=dj&&r.litros>0&&hayPrecio(c)?f2(r.jor/r.litros)+' €/L':'—';
   m.pjor=r.gas>0&&r.jor>0?fm(Math.round(r.jor/r.gas*100))+' %':'—'}
  {const sp=simSp(r),lit=r.litros,bs=lit*sp+r.pac-r.gas;
   m.simv=f2(sp)+' €/L';m.simi=lit>0?eur(lit*sp+r.pac):'—';m.simb=lit>0?eur(bs):'—';
@@ -315,10 +326,10 @@ function calcMap(){const c=cur(),r=calc(c),m={};
  m.tkg=fm(r.kg);m.pacT=eur(r.pac);m.tab=eur(sum(c.abonos,a=>a.amount));m.tsac=fm(sum(c.abonos,a=>a.sacos));c.abonos.forEach(a=>m['ol:'+a.id]=fm(c.olivos[a.parcel]||0));m.fd=String(c.fuera.length);m.fp=eur(sum(c.fuera,f=>f.amount));m.tlit=fm(sum(c.kilos,k=>k.kg*k.rend/100));m.gall=eur(r.gas);
  c.kilos.forEach(k=>m['lit:'+k.id]=k.rend?fm(k.kg*k.rend/100):'—');
  let tpg=0,tpe=0;
- c.workers.forEach(w=>{m['wd:'+w.id]=String(w.days.length);w.days.forEach(d=>{m['fd:'+w.id+':'+d]=estadoDia(w,d)});m['wc:'+w.id]=(c.jornal&&cobra(w)?eur(w.days.length*c.jornal):'')+(w.ss?' · SS '+eur(ssSum(c,w)):'');
-  const pg=sum(w.pagos||[],x=>x.amount),pen=(cobra(w)?w.days.length*c.jornal:0)-pg;tpg+=pg;if(c.jornal&&cobra(w)&&pen>0)tpe+=pen;
-  m['wpag:'+w.id]=eur(pg);m['wpen:'+w.id]=!c.jornal||!cobra(w)?'—':Math.abs(pen)<0.005?'✅ Al día':pen>0?eur(pen):eur(-pen)+' pagado de más'});
- m.tpag=eur(tpg);m.tpen=c.jornal?eur(tpe):'—';
+ c.workers.forEach(w=>{m['wd:'+w.id]=String(w.days.length);w.days.forEach(d=>{m['fd:'+w.id+':'+d]=estadoDia(w,d)});const mt=sum(w.days,d=>minsDia(w,d)),sinH=w.days.filter(d=>!minsDia(w,d)).length;m['wc:'+w.id]=(mt?hm(mt)+' · ':'')+(hayPrecio(c)&&cobra(w)?eur(costeW(c,w)):'')+(c.phora>0&&cobra(w)&&sinH?' · ⚠️ '+sinH+' días sin horas':'')+(w.ss?' · SS '+eur(ssSum(c,w)):'');
+  const pg=sum(w.pagos||[],x=>x.amount),pen=costeW(c,w)-pg;tpg+=pg;if(hayPrecio(c)&&cobra(w)&&pen>0)tpe+=pen;
+  m['wpag:'+w.id]=eur(pg);m['wpen:'+w.id]=!hayPrecio(c)||!cobra(w)?'—':Math.abs(pen)<0.005?'✅ Al día':pen>0?eur(pen):eur(-pen)+' pagado de más'});
+ m.tpag=eur(tpg);m.tpen=hayPrecio(c)?eur(tpe):'—';
  return m}
 function olHtml(){return '<span id="b-ol" style="display:block;margin-top:4px;color:var(--ac);font-weight:700;font-size:13px"></span><button type="button" class="x" data-a="editol" style="padding:2px 0;font-size:13px;color:var(--ac);font-weight:700">✏️ Editar olivos</button>'}
 function updOl(){const e=document.getElementById('b-ol');if(e)e.textContent='🌳 '+fm(cur().olivos[val('b-p')]||0)+' olivos'}
@@ -414,7 +425,7 @@ function vRes(){const c=cur(),r=calc(c);
  <details class="card" id="setd"${setOpen?' open':''}><summary>⚙️ Ajustes de la campaña</summary><div style="margin-top:12px">
  <label>Nombre<input data-t="c" data-f="name" value="${esc(c.name)}"></label>
  <div class="g" style="margin-top:8px"><label>Precio general (€/litro)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="price" value="${c.price}"></label>
- <label>Precio por jornal (€)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="jornal" value="${c.jornal}"></label><label>Seguridad Social por jornal (€)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="ssdia" value="${c.ssdia>0?c.ssdia:''}" placeholder="Automático (${f2(ssDia(c))})"></label></div>
+ <label>Precio por hora (€)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="phora" value="${c.phora>0?c.phora:''}"></label>${c.jornal>0?`<label>Precio por jornal antiguo (se usa sin precio por hora)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="jornal" value="${c.jornal}"></label>`:''}<label>Seguridad Social por jornal (€)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="ssdia" value="${c.ssdia>0?c.ssdia:''}" placeholder="Automático (${f2(ssDia(c))})"></label></div>
  <label style="display:flex;gap:8px;align-items:center;margin:4px 0 10px;font-size:14px;color:var(--ink)"><input type="checkbox" id="autoP"${autoOn(c)?' checked':''} style="width:auto;margin:0"> Aplicar automáticamente los precios vigentes</label>
  <div class="g"><label>Virgen extra · vuelo (€/L)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="pVE" value="${autoOn(c)?PRECIOS.r[0][1]:c.pVE||''}"${autoOn(c)?' readonly':''}></label><label>Virgen · revuelta (€/L)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="pV" value="${autoOn(c)?PRECIOS.r[1][1]:c.pV||''}"${autoOn(c)?' readonly':''}></label><label>Lampante · suelo (€/L)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="pL" value="${autoOn(c)?PRECIOS.r[2][1]:c.pL||''}"${autoOn(c)?' readonly':''}></label></div>
  <p class="mu" style="margin:0 0 10px">Ingresos: vuelo con el precio del virgen extra, revuelta con el del virgen y suelo con el del lampante. Si una entrada no tiene tipo o el precio está vacío, se usa el precio general.</p>
@@ -481,7 +492,7 @@ function prodCard(c){const dp=dayProd(c),rows=dp.rows,tk=sum(rows,r=>r.kg),tj=su
  <div class="kv"><span>Coste de recoger cada kg</span><b data-calc="cjkg"></b></div>
  <div class="kv"><span>Jornales por litro de aceite</span><b data-calc="cjl"></b></div>
  <div class="kv"><span>Jornales sobre el total de gastos</span><b data-calc="pjor"></b></div>
- ${c.jornal>0?'':'<p class="mu" style="margin:6px 0 0">Pon el precio del jornal en Resumen → Ajustes para ver los costes.</p>'}
+ ${hayPrecio(c)?'':'<p class="mu" style="margin:6px 0 0">Pon el precio por hora en Resumen → Ajustes para ver los costes.</p>'}
  ${cmp}${det}${gap?`<p class="mu" style="margin:10px 0 0">${gap}. Esos días no entran en la gráfica.</p>`:''}</div>`}
 /* ---- Jornales: pagos y rentabilidad por parcela ---- */
 function parcelProfit(c){const r=calc(c);ens(c);
@@ -493,8 +504,8 @@ function parcelProfit(c){const r=calc(c);ens(c);
   dir=p?sum(c.gastos.filter(g=>g.parcel===p),g=>g.amount)+sum(c.abonos.filter(a=>a.parcel===p),a=>a.amount)+sum(c.tratas.filter(t=>t.parcel===p),t=>t.amount):0,
   dj=jp[p]||0;return{p,kg,lit,ing,dir,dj,ha:p?((c.pdata[p]||{}).ha||0):0}});
  const tkg=sum(rows,x=>x.kg);
- const pagEn=p=>p?sum(c.workers,w=>cobra(w)?w.days.filter(d=>(w.dp||{})[d]===p).length:0):0,pagSin=diasPag(c)-sum(rows,x=>pagEn(x.p));
- rows.forEach(x=>{x.jor=(pagEn(x.p)+(tkg>0?pagSin*x.kg/tkg:0))*c.jornal;x.ben=x.ing-x.dir-x.jor;x.kgj=x.dj>0?x.kg/x.dj:0});
+ const pagEn=p=>p?sum(c.workers,w=>cobra(w)?sum(w.days.filter(d=>(w.dp||{})[d]===p),d=>costeDia(c,w,d)):0):0,pagSin=costeTotal(c)-sum(rows,x=>pagEn(x.p));
+ rows.forEach(x=>{x.jor=pagEn(x.p)+(tkg>0?pagSin*x.kg/tkg:0);x.ben=x.ing-x.dir-x.jor;x.kgj=x.dj>0?x.kg/x.dj:0});
  const gen=sum(c.gastos.filter(g=>!g.parcel),g=>g.amount)+sum(c.abonos.filter(a=>!a.parcel),a=>a.amount)+sum(c.tratas.filter(t=>!t.parcel),t=>t.amount)+r.seg;
  return{rows:rows.filter(x=>x.kg>0||x.dir>0||x.dj>0),gen,genJor:r.jor-sum(rows,x=>x.jor),pac:r.pac,r}}
 function profCard(c){const pp=parcelProfit(c),rows=pp.rows;
@@ -629,7 +640,7 @@ function vJor(){const c=cur();
 
 function vGas(){const c=cur(),rows=[...c.gastos].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  const inp=(g,fl,t)=>`<input type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''} data-t="g" data-id="${g.id}" data-f="${fl}" value="${esc(g[fl]||'')}">`;
- return `<div class="stats"><div class="st hl" style="grid-column:1/-1"><span>Total gastos (incluye abono${c.jornal?', jornales':''}, Seguridad Social y tratamientos)</span><b data-calc="gall"></b></div></div>
+ return `<div class="stats"><div class="st hl" style="grid-column:1/-1"><span>Total gastos (incluye abono${hayPrecio(c)?', jornales':''}, Seguridad Social y tratamientos)</span><b data-calc="gall"></b></div></div>
  <div class="card"><h2>Añadir gasto</h2><div class="g">
  <label>Fecha<input type="date" id="g-d" value="${lastDate||today()}"></label>
  <label>Concepto<input type="text" id="g-c" list="conc" maxlength="60" autocomplete="off" placeholder="Escribe o elige"></label><datalist id="conc">${[...new Set([...CATS,...c.gastos.map(g=>g.cat).filter(Boolean)])].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
@@ -792,7 +803,7 @@ function vPar(){const c=ens(cur());
  const kv=(l,k,p)=>`<div class="kv"><span>${l}</span><b data-calc="${k}:${esc(p)}"></b></div>`;
  return `<div class="stats"><div class="st"><span>Superficie</span><b data-calc="tha"></b></div><div class="st"><span>Olivos</span><b data-calc="tol"></b></div><div class="st"><span>Kg por hectárea</span><b data-calc="tkh"></b></div><div class="st"><span>Kg por olivo</span><b data-calc="tko"></b></div></div>
  <datalist id="vars">${VARS.map(v=>`<option value="${v}">`).join('')}</datalist>
- ${c.parcels.map((p,i)=>{const d=c.pdata[p]||{};return `<details class="card dd" data-od="pz${esc(p)}"${od('pz'+p)}><summary>🌳 ${esc(p)}<small>${d.ha>0?fm(d.ha)+' ha':'sin superficie'} · ${c.olivos[p]||0} olivos</small></summary><div style="margin-top:12px">
+ ${c.parcels.map((p,i)=>{const d=c.pdata[p]||{};return `<details class="card dd" data-od="pz${esc(p)}"${od('pz'+p)}><summary>🌳 ${esc(p)}${polPar(c,p)?` <span class="mu" style="font-size:13px;font-weight:600">${polPar(c,p)}</span>`:''}<small>${d.ha>0?fm(d.ha)+' ha':'sin superficie'} · ${c.olivos[p]||0} olivos</small></summary><div style="margin-top:12px">
  <div class="g"><label>Hectáreas${inp(p,'ha','number')}</label><label>Olivos<input type="number" inputmode="numeric" data-t="ol" data-p="${esc(p)}" value="${c.olivos[p]||''}"></label>
  <label>Variedad<input list="vars" autocomplete="off" data-t="pd" data-p="${esc(p)}" data-f="variedad" value="${esc(d.variedad||'')}"></label>
  <label>Secano o riego<select data-t="pd" data-p="${esc(p)}" data-f="riego">${opts(['Secano','Riego'],d.riego||'','<option value=""></option>')}</select></label>
@@ -952,7 +963,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   save();render();showBar('Día '+fLarga(d)+' guardado','Vale',()=>{},4000);return}
  if(a==='addpg'){const w=c.workers.find(x=>x.id===id),am=num(val('pa-'+id));if(!w)return;if(!(am>0)){focusId('pa-'+id);return}
   w.pagos=w.pagos||[];w.pagos.push({id:uid(),date:val('pf-'+id)||today(),amount:am});save();render();return}
- if(a==='paytot'){const w=c.workers.find(x=>x.id===id);if(!w)return;const pen=(cobra(w)?w.days.length*c.jornal:0)-sum(w.pagos||[],x=>x.amount);
+ if(a==='paytot'){const w=c.workers.find(x=>x.id===id);if(!w)return;const pen=costeW(c,w)-sum(w.pagos||[],x=>x.amount);
   if(!(pen>0.005)){showBar('No hay nada pendiente','Vale',()=>{},4000);return}
   w.pagos=w.pagos||[];w.pagos.push({id:uid(),date:today(),amount:Math.round(pen*100)/100});save();render();return}
  if(a==='delpg'){const w=c.workers.find(x=>x.id===id);if(!w)return;w.pagos=(w.pagos||[]).filter(x=>x.id!==b.dataset.p);save();render();return}
