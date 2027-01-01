@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v53 · 29 dic 2026';
+const APP_V='v54 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -364,7 +364,7 @@ function head(){const c=cur();
  <label style="margin:8px 0;display:flex;gap:8px;align-items:center"><input type="checkbox" id="ncc" checked style="width:auto;margin:0"> Copiar pedazos y jornaleros de la campaña actual</label>
  <div class="row"><button class="btn" data-a="savec">Crear campaña</button><button class="btn o" data-a="cancelc">Cancelar</button></div></div>`:''}`}
 
-function vAju(){const c=cur();return `<div class="card"><h2>⚙️ Ajustes de la campaña</h2><div>
+function vAju(){const c=cur();return `<div class="card"><h2>⚙️ Ajustes</h2><div>
  <label>Nombre<input data-t="c" data-f="name" value="${esc(c.name)}"></label>
  <div class="g" style="margin-top:8px"><label>Precio general (€/litro)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="price" value="${c.price}"></label>
  <label>Precio por hora (€)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="phora" value="${c.phora>0?c.phora:''}"></label>${c.jornal>0?`<label>Precio por jornal antiguo (se usa sin precio por hora)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="jornal" value="${c.jornal}"></label>`:''}<label>Seguridad Social por jornal (€)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="ssdia" value="${c.ssdia>0?c.ssdia:''}" placeholder="Automático (${f2(ssDia(c))})"></label></div>
@@ -374,8 +374,14 @@ function vAju(){const c=cur();return `<div class="card"><h2>⚙️ Ajustes de la
  <div style="margin-bottom:12px"><label>Ingresos por kilos: cifra manual (€, opcional)<input type="number" step="any" inputmode="decimal" data-t="c" data-f="ingOver" value="${c.ingOver||''}" placeholder="Vacío = se calcula solo"></label></div>
  <label>Pedazos y número de olivos</label>${c.parcels.map((p,i)=>`<div class="row" style="margin:4px 0"><span style="flex:1">${esc(p)}</span><input type="number" inputmode="numeric" data-t="ol" data-p="${esc(p)}" value="${c.olivos[p]||''}" placeholder="olivos" style="width:96px;margin:0"><button class="x" data-a="delp" data-i="${i}">✕</button></div>`).join('')}<div style="height:6px"></div>
  <div class="row"><input id="np" placeholder="Nuevo pedazo" data-enter="addp" style="margin:0"><input id="np-o" type="number" inputmode="numeric" placeholder="Olivos" data-enter="addp" style="width:96px;margin:0"><button class="btn o" data-a="addp">Añadir</button></div>
- ${S.camps.length>1?`<div style="margin-top:14px"><button class="btn d" data-a="delc">${armed==='c'?'¿Seguro? Se borra con todos sus datos':'Borrar esta campaña'}</button></div>`:''}</div></div>`}
-function nav(){const t=[['res','📊','Resumen'],['kil','🫒','Kilos'],['jor','👷','Jornales'],['abo','🌿','Tratamientos'],['gas','💶','Gastos'],['par','🗺️','Parcelas'],['fue','🚜','Mis jornales'],['pac','🏛️','PAC'],['aju','⚙️','Ajustes de campaña']];
+ ${S.camps.length>1?`<div style="margin-top:14px"><button class="btn d" data-a="delc">${armed==='c'?'¿Seguro? Se borra con todos sus datos':'Borrar esta campaña'}</button></div>`:''}</div></div>
+ ${secCard()}
+ <div class="card"><h2>Copia de seguridad</h2><p class="mu" style="margin:0 0 10px">Tus datos se guardan en la nube (Cloudflare). También puedes descargar un archivo de copia en tu dispositivo o cargar uno guardado anteriormente.</p>
+ <input type="file" id="bk-f" accept=".json,application/json" style="display:none">
+ <div class="row"><button class="btn" data-a="exp">📥 Guardar copia</button><button class="btn o" data-a="imp">📤 Cargar copia</button></div><div class="mu" id="msg" style="margin-top:6px"></div>
+ <div style="margin-top:12px"><button class="btn o" data-a="logout">Cerrar sesión</button></div>
+ <div class="row" style="margin-top:12px;justify-content:space-between"><span class="mu">Versión ${APP_V}</span><button class="btn o" data-a="hardreload" style="padding:6px 12px;font-size:13px">🔄 Recargar la app</button></div></div>`}
+function nav(){const t=[['res','📊','Resumen'],['kil','🫒','Kilos'],['jor','👷','Jornales'],['abo','🌿','Tratamientos'],['gas','💶','Gastos'],['par','🗺️','Parcelas'],['fue','🚜','Mis jornales'],['pac','🏛️','PAC'],['aju','⚙️','Ajustes']];
  return `<details class="menu"><summary aria-label="Menú"><b>☰</b><span>Menú</span></summary><nav>${t.map(x=>`<button data-a="tab" data-v="${x[0]}" class="${tab===x[0]?'on':''}"><span>${x[1]}</span>${x[2]}</button>`).join('')}</nav></details>`}
 
 function bars(o,f){const e=Object.entries(o).sort((a,b)=>b[1]-a[1]);if(!e.length)return '<div class="empty">Sin datos todavía</div>';
@@ -441,12 +447,7 @@ function vRes(){const c=cur(),r=calc(c);
  <div class="card"><h2>Gastos por concepto</h2>${bars(gc,eur)}</div>
  ${S.camps.length>1?'<button class="btn o" data-a="tab" data-v="cmp" style="width:100%;margin:0 0 14px">📊 Comparar campañas</button>':''}
  ${installCard()}
- ${secCard()}
- <div class="card"><h2>Copia de seguridad</h2><p class="mu" style="margin:0 0 10px">Tus datos se guardan en la nube (Cloudflare). También puedes descargar un archivo de copia en tu dispositivo o cargar uno guardado anteriormente.</p>
- <input type="file" id="bk-f" accept=".json,application/json" style="display:none">
- <div class="row"><button class="btn" data-a="exp">📥 Guardar copia</button><button class="btn o" data-a="imp">📤 Cargar copia</button></div><div class="mu" id="msg" style="margin-top:6px"></div>
- <div style="margin-top:12px"><button class="btn o" data-a="logout">Cerrar sesión</button></div>
- <div class="row" style="margin-top:12px;justify-content:space-between"><span class="mu">Versión ${APP_V}</span><button class="btn o" data-a="hardreload" style="padding:6px 12px;font-size:13px">🔄 Recargar la app</button></div></div>`}
+`}
 
 let setOpen=false;
 let openD={};try{openD=JSON.parse(localStorage.getItem('det_v1'))||{}}catch(e){}
@@ -500,7 +501,7 @@ function prodCard(c){const dp=dayProd(c),rows=dp.rows,tk=sum(rows,r=>r.kg),tj=su
  <div class="kv"><span>Coste de recoger cada kg</span><b data-calc="cjkg"></b></div>
  <div class="kv"><span>Jornales por litro de aceite</span><b data-calc="cjl"></b></div>
  <div class="kv"><span>Jornales sobre el total de gastos</span><b data-calc="pjor"></b></div>
- ${hayPrecio(c)?'':'<p class="mu" style="margin:6px 0 0">Pon el precio por hora en Menú → Ajustes de campaña para ver los costes.</p>'}
+ ${hayPrecio(c)?'':'<p class="mu" style="margin:6px 0 0">Pon el precio por hora en Menú → Ajustes para ver los costes.</p>'}
  ${cmp}${det}${gap?`<p class="mu" style="margin:10px 0 0">${gap}. Esos días no entran en la gráfica.</p>`:''}</div>`}
 /* ---- Jornales: pagos y rentabilidad por parcela ---- */
 function parcelProfit(c){const r=calc(c);ens(c);
@@ -523,7 +524,7 @@ function profCard(c){const pp=parcelProfit(c),rows=pp.rows;
  const chart=sorted.length>1?cmpChart(sorted.map(x=>({lab:(x.p||'Sin pedazo').slice(0,10),v:val(x),q:{kg:x.kg||1},cur:false})),'ben',useHa?'beneficio por hectárea':'beneficio por pedazo'):'';
  const list=sorted.map(x=>`<div class="kv"><span><b>${esc(x.p||'Sin pedazo')}</b> · ${fm(x.kg)} kg</span><b class="${neg(x.ben).trim()}">${sg(x.ben)}</b></div>
  <div class="mu" style="margin:-3px 0 10px;font-size:12.5px">Ingresos ${eur(x.ing)} · Gastos ${eur(x.dir)} · Jornales ${eur(x.jor)}${x.ha>0?' · '+sg(x.ben/x.ha)+'/ha':''}${x.kgj>0?' · '+fm(x.kgj)+' kg por jornal':''}</div>`).join('');
- const genT=pp.gen+pp.genJor,cierre=c.ingOver>0?'<p class="mu" style="margin:8px 0 0">Tienes una cifra manual de ingresos en Ajustes de campaña. Aquí se usan los kilos apuntados, por eso el total puede no coincidir con el Resumen.</p>'
+ const genT=pp.gen+pp.genJor,cierre=c.ingOver>0?'<p class="mu" style="margin:8px 0 0">Tienes una cifra manual de ingresos en Ajustes. Aquí se usan los kilos apuntados, por eso el total puede no coincidir con el Resumen.</p>'
   :`<div class="kv" style="margin-top:6px"><span>Gastos generales (sin pedazo)</span><b>${genT>0?'−':''}${eur(genT)}</b></div>
  <div class="kv"><span>PAC</span><b>+${eur(pp.pac)}</b></div>
  <div class="kv" style="font-weight:700"><span>Beneficio de la campaña</span><b class="${neg(pp.r.ben).trim()}">${sg(pp.r.ben)}</b></div>`;
@@ -822,7 +823,7 @@ function vPar(){const c=ens(cur());
  ${geoIntro()}
  <p class="mu" style="margin:-6px 0 14px">Gastos directos: abono, tratamientos y gastos apuntados a ese pedazo, sin jornales.</p>
  <div class="card"><h2>Añadir pedazo</h2><div class="g" style="margin-bottom:8px"><label>Polígono<input id="np-pol" type="number" inputmode="numeric"></label><label>Parcela<input id="np-par" type="number" inputmode="numeric"></label></div><p class="mu" style="margin:0 0 8px">Con polígono y parcela, la superficie y el terreno se rellenan solos.</p><div class="row"><input id="np" placeholder="Nombre" data-enter="addp" style="margin:0"><input id="np-o" type="number" inputmode="numeric" placeholder="Olivos" data-enter="addp" style="width:96px;margin:0"><button class="btn o" data-a="addp">Añadir</button></div>
- <p class="mu" style="margin:8px 0 0">Para quitar un pedazo: Menú → Ajustes de campaña.</p></div>`}
+ <p class="mu" style="margin:8px 0 0">Para quitar un pedazo: Menú → Ajustes.</p></div>`}
 function vAbo(){const c=cur(),rows=[...c.abonos].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  const inp=(g,fl,t)=>`<input type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''} data-t="b" data-id="${g.id}" data-f="${fl}" value="${esc(g[fl]||'')}">`;
  const pb={};c.abonos.forEach(a=>{const p=a.parcel||'Sin pedazo';pb[p]=(pb[p]||0)+a.amount});
