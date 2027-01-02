@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v59 · 29 dic 2026';
+const APP_V='v60 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -771,7 +771,7 @@ function pdfCuaderno(c){
    b.push([`Tratamiento del ${fLarga(date)}${falta.length?' - Pendiente de datos':''}`,11,1,12]);
    par('Parcela',(t.parcel||'Todas')+(sup>0?' ('+fm(sup)+' ha)':''));par('Plaga o motivo',t.plaga);par('Producto',t.prod);par('Nº de registro',t.reg);
    par('Cantidad',t.cant>0?fm(t.cant)+' '+u:'');par('Dosis por hectárea',t.cant>0&&sup>0?fm(Math.round(t.cant/sup*1000)/1000)+' '+u+'/ha':t.dosis);
-   par('Aplicador y equipo',[t.apl,t.carne&&'carné '+t.carne,t.equipo].filter(Boolean).join(' - '));
+   par('Aplicador y equipo',[t.apl,t.carne&&'carné '+t.carne,t.equipo].filter(Boolean).join(' - '));par('Datos del aplicador',['NIF '+v(c.nifap),'nivel '+v(c.nivel),'última ITEAF '+v(fLarga(c.iteafu))].join(', '));par('Explotación',[v(c.titular),'NIF '+v(c.nif),'código '+codExp(c),v(c.finca)].join(', '));
    if(t.ps>0)par('Plazo de seguridad',t.ps+' días');
    par('Eficacia',[t.efi||'Pendiente de recoger',t.efin].filter(Boolean).join(' - '));
    if(falta.length)par('Falta',falta.join(', '));
@@ -810,14 +810,15 @@ function excelCuaderno(c){
  const general=[['1. INFORMACIÓN GENERAL'],['Explotación / titular',c.titular||''],['Nombre de la explotación',c.finca||''],['Año / campaña',c.name],['NIF',c.nif||''],['Código de explotación',codExp(c)],['Sistema de producción',c.sistema||''],['Aplicador: NIF',c.nifap||''],['Aplicador: nivel de carné',c.nivel||''],['Fecha última ITEAF',fLarga(c.iteafu)]];
  const parc=[['Nº de orden','Denominación','Código provincia','Término municipal','Código agregado','Zona','Nº de polígono','Nº de parcela','Nº de recinto','Uso SIGPAC','Superficie SIGPAC (ha)','Superficie cultivada (ha)','Especie','Variedad','Código EPPO','Fecha de siembra/plantación','Fecha de recolección','Secano/Regadío'],
   ...c.parcels.map((p,i)=>{const x=d(p),r=leerRef(refDe(c,p))||{};return [i+1,p,r.pr||'',r.mu||'',x.agr||r.ag||0,x.zon||r.zo||0,r.po||'',r.pa||'',x.rec||'',x.sg_uso||'',+x.ha||'',+x.hacult||'','Olivo',vari(p),'OLVEU',x.anyo||'',fLarga(x.frec),x.riego||'']})];
- const fito=[['Id. parcelas','Especie','Variedad','Superficie cultivada (ha)','Superficie tratada (ha)','Fecha inicio','Fecha fin','Problema fitosanitario','Nombre comercial','Nº registro','Dosis (cantidad)','Dosis (unidad)','Aplicador','Nº de carné','Equipo','Plazo de seguridad (días)','Eficacia','Observaciones'],
-  ...tr.map(t=>{const sup=effSup(c,t),u=t.cantu||'L';return [orden(t.parcel),'Olivo',t.parcel?vari(t.parcel):'',t.parcel?ha(t.parcel):'',sup||'',fLarga(t.date),fLarga(t.date),t.plaga||'',t.prod||'',t.reg||'',t.cant>0&&sup>0?Math.round(t.cant/sup*1000)/1000:t.dosis||'',t.cant>0&&sup>0?u+'/ha':'',t.apl||'',t.carne||'',t.equipo||'',t.ps||'',t.efi||'',[t.efin,t.note].filter(Boolean).join(' · ')]})];
+ const fito=[['Id. parcelas','Especie','Variedad','Superficie cultivada (ha)','Superficie tratada (ha)','Fecha inicio','Fecha fin','Problema fitosanitario','Nombre comercial','Nº registro','Dosis (cantidad)','Dosis (unidad)','Aplicador','Nº de carné','Equipo','Plazo de seguridad (días)','Eficacia','Observaciones','Titular','NIF titular','Código de explotación','NIF aplicador','Nivel de carné'],
+  ...tr.map(t=>{const sup=effSup(c,t),u=t.cantu||'L';return [orden(t.parcel),'Olivo',t.parcel?vari(t.parcel):'',t.parcel?ha(t.parcel):'',sup||'',fLarga(t.date),fLarga(t.date),t.plaga||'',t.prod||'',t.reg||'',t.cant>0&&sup>0?Math.round(t.cant/sup*1000)/1000:t.dosis||'',t.cant>0&&sup>0?u+'/ha':'',t.apl||'',t.carne||'',t.equipo||'',t.ps||'',t.efi||'',[t.efin,t.note].filter(Boolean).join(' · '),c.titular||'',c.nif||'',codExp(c),c.nifap||'',c.nivel||'']})];
  const abo=[['Fecha','Id. parcela','Producto','Tipo de fertilizante','Riqueza N-P-K','Cantidad (kg)','Procedencia'],...c.abonos.map(a=>[fLarga(a.date),orden(a.parcel),a.prod||'',a.tipof||'',a.npk||'',a.sacos||'',a.proc||''])];
  const cos=[['Fecha','Producto','Cantidad de producto (kg)','Nº orden parcela','Nº albarán o factura','Nº lote','Cliente'],...[...c.kilos].sort((a,b)=>a.date<b.date?-1:1).map(k=>[fLarga(k.date),'Aceituna',k.kg,orden(k.parcel),k.sample||'','',''])];
  const url=URL.createObjectURL(hacerXlsx([['1-Información general',general],['2-Parcelario',parc],['3-GIP y fitosanitarios',fito],['Abonado',abo],['5-Cosecha',cos]])),el=document.createElement('a');
  el.href=url;el.download='cuaderno_'+String(c.name).replace(/^campaña\s*/i,'').replace(/\W+/g,'-')+'.xlsx';document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
-const pdfCard=c=>`<details class="card dd" data-od="pdf"${od('pdf')}><summary>📄 Cuaderno en PDF<small>Datos de la explotación y descarga</small></summary><div style="margin-top:12px">${EXPL.map(([k,l])=>`<label style="display:block;margin-bottom:8px">${l}<input type="text" maxlength="120" data-t="c" data-f="${k}" value="${esc(k==='codigo'?codExp(c):c[k]||'')}"></label>`).join('')}<button class="btn" style="width:100%" data-a="pdf">Descargar PDF</button><button class="btn o" style="width:100%;margin-top:8px" data-a="xls">Descargar Excel (modelo del Ministerio)</button></div></details>`;
+const explHtml=c=>`<details class="tm" data-od="expl"${od('expl')}><summary>👤 Datos de la explotación y del aplicador</summary><div>${EXPL.map(([k,l])=>`<label style="display:block;margin-bottom:8px">${l}<input type="${k==='iteafu'?'date':'text'}" maxlength="120" data-t="c" data-f="${k}" value="${esc(k==='codigo'?codExp(c):c[k]||'')}"></label>`).join('')}</div></details>`;
+const pdfCard=c=>`<details class="card dd" data-od="pdf"${od('pdf')}><summary>📄 Cuaderno en PDF<small>Descargar en PDF o Excel</small></summary><div style="margin-top:12px"><button class="btn" style="width:100%" data-a="pdf">Descargar PDF</button><button class="btn o" style="width:100%;margin-top:8px" data-a="xls">Descargar Excel (modelo del Ministerio)</button></div></details>`;
 function vCampo(){ens(cur());
  return pdfCard(cur())+`<div class="seg">${[['abo','Abono'],['tra','T. Fitosanitarios']].map(([k,l])=>`<button type="button" data-a="campov" data-v="${k}" class="${k===campoV?'on':''}">${l}</button>`).join('')}</div>`+({abo:vAbo,tra:vTra}[campoV]||vAbo)()}
 function trRow(c,t){const l=psLibre(t),act=l&&l>today()&&t.date<=today(),id=`data-t="t" data-id="${t.id}"`,miss=trMissing(c,t),late=trLate(t);
@@ -864,6 +865,7 @@ function vTra(){const c=ens(cur()),rows=[...c.tratas].sort((a,b)=>a.date<b.date?
  <label style="display:block;margin-top:8px">Asesor (nombre y nº ROPO, si lo hay)<input id="t-as" value="${esc(ult('asesor'))}" data-enter="addt"></label>
  <div class="g" style="margin-top:8px"><label>Plazo de seguridad (días)<input id="t-ps" type="number" inputmode="numeric" data-enter="addt"></label><label>Superficie (ha)<input id="t-sup" type="number" step="any" inputmode="decimal" placeholder="Auto" data-enter="addt"></label>
  <label>Coste (€)<input id="t-am" type="number" step="any" inputmode="decimal" data-enter="addt"></label><label>Nota<input id="t-n" data-enter="addt"></label></div></div></details>
+ ${explHtml(c)}
  <button class="btn" style="width:100%" data-a="addt">Apuntar tratamiento</button></div>
  <div class="card"><h2>Registro <span class="mu">· ${rows.length} tratamientos</span></h2>
  ${rows.length?rows.map(t=>trRow(c,t)).join('')+'<button class="btn o" style="width:100%;margin-top:10px" data-a="expt">📄 Descargar esta campaña (CSV)</button>'+(otras||rows.length?'<button class="btn o" style="width:100%;margin-top:8px" data-a="expa">📄 Descargar todas las campañas (CSV)</button>':''):'<div class="empty">Todavía no hay tratamientos.</div>'}</div>`}
