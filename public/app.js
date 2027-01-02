@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v54 · 29 dic 2026';
+const APP_V='v58 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -19,7 +19,7 @@ function cleanRec(r){const o={};if(!r||typeof r!=='object'||Array.isArray(r))ret
  for(const k of Object.keys(r)){if(!/^[A-Za-z]\w{0,30}$/.test(k)||BAD_KEY.test(k))continue;const v=r[k];
   o[k]=k==='id'?sid(v):(k==='date'||k==='anot')?sd(v):k==='parcel'?pnm(v):NUMK.has(k)?sn(v):typeof v==='string'?ss(v):typeof v==='boolean'?v:typeof v==='number'?(Number.isFinite(v)?v:0):''}
  if(!o.id)o.id=uid();return o}
-const CAMP_KEYS=['id','name','price','jornal','phora','ssdia','pVE','pV','pL','ingOver','autoP','parcels','olivos','pdata','workers','kilos','gastos','abonos','fuera','pac','tratas','titular','finca','cultivos','iteaf','ord','upd'];
+const CAMP_KEYS=['id','name','price','jornal','phora','ssdia','pVE','pV','pL','ingOver','autoP','parcels','olivos','pdata','workers','kilos','gastos','abonos','fuera','pac','tratas','titular','finca','codigo','nif','sistema','nifap','nivel','roma','iteafu','cultivos','iteaf','ord','upd'];
 function clean(c){if(!c||typeof c!=='object')return c;
  for(const k of Object.keys(c))if(!CAMP_KEYS.includes(k))delete c[k];
  c.id=sid(c.id);c.name=ss(c.name,80);
@@ -28,13 +28,13 @@ function clean(c){if(!c||typeof c!=='object')return c;
  c.parcels=[...new Set(arr(c.parcels).map(pnm).filter(Boolean))];
  if(c.olivos&&typeof c.olivos==='object'){const o={};for(const k of Object.keys(c.olivos)){const p=pnm(k);if(p)o[p]=sn(c.olivos[k])}c.olivos=o}else delete c.olivos;
  const pd={};if(c.pdata&&typeof c.pdata==='object')for(const k of Object.keys(c.pdata)){const p=pnm(k),r=c.pdata[k];if(!p||!r||typeof r!=='object')continue;const q={};
-  for(const f of ['ha','anyo'])if(f in r)q[f]=sn(r[f]);for(const f of ['variedad','riego','sigpac','notas','sg_sup','sg_pend','sg_reg','sg_uso'])if(f in r)q[f]=ss(r[f],120);if(r._ini)q._ini=1;pd[p]=q}
+  for(const f of ['ha','anyo'])if(f in r)q[f]=sn(r[f]);for(const f of ['agr','zon','rec','hacult','codcult','codvar','frec','variedad','riego','sigpac','notas','sg_sup','sg_pend','sg_reg','sg_uso'])if(f in r)q[f]=ss(r[f],120);if(r._ini)q._ini=1;pd[p]=q}
  c.pdata=pd;
  c.workers=arr(c.workers).map(w=>{w=w&&typeof w==='object'?w:{};const dp={};
   if(w.dp&&typeof w.dp==='object')for(const d of Object.keys(w.dp)){const dd=sd(d),p=pnm(w.dp[d]);if(dd&&p)dp[dd]=p}
   return{id:sid(w.id),name:ss(w.name,60),cj:w.cj!==false,ss:w.ss===true,dni:ss(w.dni,15),nopdf:arr(w.nopdf).map(sd).filter(Boolean).slice(-400),firmas:cleanFirmas(w.firmas),naf:ss(w.naf,20),fich:cleanFich(w.fich),days:[...new Set(arr(w.days).map(sd).filter(Boolean))],dp,pagos:arr(w.pagos).map(x=>{x=cleanRec(x);return{id:sid(x.id),date:x.date||'',amount:sn(x.amount)}})}});
  for(const k of ['kilos','gastos','abonos','fuera','pac','tratas'])c[k]=arr(c[k]).map(cleanRec);
- for(const k of ['titular','finca','cultivos','iteaf'])if(k in c)c[k]=ss(c[k],120);
+ for(const k of ['titular','finca','codigo','nif','sistema','nifap','nivel','roma','iteafu','cultivos','iteaf'])if(k in c)c[k]=ss(c[k],120);
  return c}
 function cleanS(){S.camps=arr(S.camps).filter(x=>x&&typeof x==='object').slice(0,60);
  S.known=arr(S.known).map(String).filter(x=>SAFE_ID.test(x));S.dels=arr(S.dels).map(String).filter(x=>SAFE_ID.test(x));
@@ -151,16 +151,22 @@ function margenRef(c,p,id,pend){const e0=v=>(v<0?'−':'+')+eur(Math.abs(v)).rep
  if(id==='olivo_r')return{res:'Sin referencia propia (tus datos son de secano)',det:'El informe del Ministerio sobre redes de olivar compara sistemas de secano y regadío; consúltalo o pide un estudio a tu técnico.',src:''};
  return{res:'Sin referencia cargada',det:'No he encontrado una cifra pública fiable para este cultivo.',src:''}}
 
-// Polígono y parcela a partir de la referencia SIGPAC; si esta campaña no la tiene, se toma de otra.
-function polPar(c,p){
- const ref=[c,...[...S.camps].reverse()].map(x=>((x.pdata||{})[p]||{}).sigpac).find(Boolean)||'';
- let m=/pol\.?\s*(\d+)\D*?parc?\.?\s*(\d+)/i.exec(ref)||/^\s*(\d+)\s*[:\/]\s*(\d+)\s*(?:[:\/]\s*\d+)?\s*$/.exec(ref);
- return m?'Pol. '+m[1]+' · Parc. '+m[2]:'';
+// Lee la referencia SIGPAC: "23/2 · Pol. 28 · Parc. 27", "23/2/28/27" o "23:2:0:0:28:27".
+function leerRef(ref){
+ const t=String(ref||'');let m=/pol\.?\s*(\d+)\D*?parc?\.?\s*(\d+)/i.exec(t);
+ if(m){const p=/(\d+)\s*\/\s*(\d+)/.exec(t.slice(0,m.index));return{po:+m[1],pa:+m[2],pr:p?+p[1]:0,mu:p?+p[2]:0}}
+ const n=t.trim().split(/\s*[:\/\-]\s*/).map(Number);if(n.some(x=>!Number.isInteger(x)))return null;
+ if(n.length>=6)return{pr:n[0],mu:n[1],ag:n[2],zo:n[3],po:n[4],pa:n[5]};
+ if(n.length===4)return{pr:n[0],mu:n[1],po:n[2],pa:n[3]};
+ if(n.length===2&&t.trim())return{po:n[0],pa:n[1],pr:0,mu:0};
+ return null;
 }
+const refDe=(c,p)=>[c,...[...S.camps].reverse()].map(x=>((x.pdata||{})[p]||{}).sigpac).find(Boolean)||'';
+function polPar(c,p){const r=leerRef(refDe(c,p));return r?'Pol. '+r.po+' · Parc. '+r.pa:''}
 // Pide al servidor los datos del SIGPAC y rellena la superficie y la referencia del pedazo.
-async function desdeSigpac(cid,n,po,pa){
+async function desdeSigpac(cid,n,ref){
  const aviso=t=>showBar(t,'Vale',()=>{},8000);aviso('Consultando el SIGPAC…');
- let j;try{const r=await fetch('api/parcela',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({nombre:n,po,pa})});j=await r.json()}catch(e){aviso('Sin conexión: vuelve a probar con cobertura');return}
+ let j;try{const r=await fetch('api/parcela',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({nombre:n,...ref})});j=await r.json()}catch(e){aviso('Sin conexión: vuelve a probar con cobertura');return}
  if(!j.ok){aviso(j.error==='sesion'?'Vuelve a iniciar sesión':j.error||'No se ha podido consultar');return}
  const c=S.camps.find(x=>x.id===cid);if(!c)return;const d=c.pdata[n]||(c.pdata[n]={});d.sigpac=j.ref;if(j.sup>0)d.ha=j.sup;
  save();await loadGeo();render();aviso(n+': '+(j.sup>0?fm(j.sup)+' ha según SIGPAC':'referencia guardada'));
@@ -226,7 +232,7 @@ function newCamp(name,from){return{id:uid(),name,price:3.56,pVE:PRECIOS.r[0][1],
  parcels:from?[...from.parcels]:['Laguna','Cabaña','Habanero','Lagunillas'],
  olivos:from?{...from.olivos}:{Laguna:65,Cabaña:95,Habanero:190,Lagunillas:170},
  workers:(from?from.workers:[]).map(w=>({id:uid(),name:w.name,cj:w.cj!==false,ss:!!w.ss,dni:w.dni||'',naf:w.naf||'',days:[]})),
- titular:from&&from.titular||'',finca:from&&from.finca||'',cultivos:from&&from.cultivos||'',iteaf:from&&from.iteaf||'',kilos:[],gastos:[],abonos:[],fuera:[],pac:[],tratas:[],pdata:from?JSON.parse(JSON.stringify(from.pdata||{})):{}}}
+ titular:from&&from.titular||'',finca:from&&from.finca||'',codigo:from&&from.codigo||'',nif:from&&from.nif||'',sistema:from&&from.sistema||'',nifap:from&&from.nifap||'',nivel:from&&from.nivel||'',roma:from&&from.roma||'',iteafu:from&&from.iteafu||'',cultivos:from&&from.cultivos||'',iteaf:from&&from.iteaf||'',kilos:[],gastos:[],abonos:[],fuera:[],pac:[],tratas:[],pdata:from?JSON.parse(JSON.stringify(from.pdata||{})):{}}}
 function norm(c){clean(c);c.pac=c.pac||[];(c.workers||[]).forEach(w=>{w.days=(w.days||[]).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d));w.dp=w.dp||{};w.pagos=w.pagos||[]});if(c.autoP===undefined&&!/^h\d/.test(c.id)&&isPast(c))c.autoP=false;if(autoOn(c)){c.pVE=PRECIOS.r[0][1];c.pV=PRECIOS.r[1][1];c.pL=PRECIOS.r[2][1]}(c.kilos||[]).forEach(k=>{if(k.tipo==='Mezcla')k.tipo='Revuelta'});c.abonos=c.abonos||[];c.fuera=c.fuera||[];c.tratas=c.tratas||[];c.pdata=c.pdata||{};if(!c.olivos){c.olivos={};const d={Laguna:65,Cabaña:95,Habanero:190,Lagunillas:170};c.parcels.forEach(p=>{if(d[p])c.olivos[p]=d[p]})}}
 function load(){load0()}
 function load0(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&o.camps&&o.camps.length){S=o;cleanS();S.camps.forEach(norm);return}}}catch(e){}
@@ -453,6 +459,29 @@ let setOpen=false;
 let openD={};try{openD=JSON.parse(localStorage.getItem('det_v1'))||{}}catch(e){}
 const od=k=>openD[k]?' open':'';
 const TIPOS=['Suelo','Vuelo','Revuelta'];let lastTipo='';
+/* ---- Ticket de la almazara (foto o PDF) por recogida ---- */
+const tkHtml=k=>/^[0-9a-f-]{36}$/.test(k.tk||'')?`<a class="btn o" href="api/tickets/${k.tk}" target="_blank" rel="noopener" style="text-decoration:none">📄 Ver ticket</a> <button class="x" data-a="deltk" data-id="${k.id}" aria-label="Quitar ticket">✕</button>`:`<button class="btn o" data-a="addtk" data-id="${k.id}">📎 Adjuntar ticket</button>`;
+// Reduce la foto para que ocupe poco; los PDF se suben tal cual.
+async function prepararTicket(f){
+ if(f.type==='application/pdf')return f;
+ const img=await createImageBitmap(f,{imageOrientation:'from-image'});
+ for(const [max,q] of [[1800,.8],[1400,.7],[1000,.6]]){
+  const e=Math.min(1,max/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*e);cv.height=Math.round(img.height*e);
+  cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',q));if(b&&b.size<=1700000)return b}
+ throw new Error('grande');
+}
+function pedirTicket(cid,kid){
+ const i=document.createElement('input');i.type='file';i.accept='image/*,application/pdf';i.id='tk-f';i.style.display='none';
+ document.querySelectorAll('#tk-f').forEach(x=>x.remove());document.body.appendChild(i);
+ i.onchange=async()=>{const f=i.files[0];i.remove();if(!f)return;const aviso=t=>showBar(t,'Vale',()=>{},8000);
+  let body;try{body=await prepararTicket(f)}catch(e){aviso('No se puede leer ese archivo. Prueba con una foto o un PDF.');return}
+  if(body.size>1800000){aviso('El PDF pesa demasiado (máximo 1,8 MB). Haz una foto del ticket.');return}
+  aviso('Subiendo el ticket…');let r,j;
+  try{r=await fetch('api/tickets',{method:'POST',body});j=await r.json()}catch(e){aviso('Sin conexión: vuelve a subirlo con cobertura');return}
+  if(!r.ok){aviso(r.status===401?'Vuelve a iniciar sesión':'No se ha podido subir el ticket');return}
+  const c=S.camps.find(x=>x.id===cid),k=c&&c.kilos.find(x=>x.id===kid);if(!k)return;k.tk=j.id;save();render();aviso('Ticket guardado')};
+ i.click();
+}
 function vKil(){const c=cur();
  const rows=[...c.kilos].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  const f=(k,fl,t)=>`<input type="${t||'number'}" ${t==='text'||t==='date'?'':'step="any" inputmode="decimal"'} data-t="k" data-id="${k.id}" data-f="${fl}" value="${esc(k[fl]||'')}">`;
@@ -468,7 +497,7 @@ function vKil(){const c=cur();
  ${rows.length?`<div class="tw"><table style="min-width:660px"><thead><tr><th>Día</th><th>Pedazo</th><th>Kg</th><th>Tipo</th><th>Muestra</th><th>Rend. %</th><th class="r">Litros</th><th></th></tr></thead><tbody>
  ${lim(rows,'kil').map(k=>`<tr><td style="min-width:128px">${f(k,'date','date')}</td><td style="min-width:104px"><select data-t="k" data-id="${k.id}" data-f="parcel">${parcelOpts(c,k.parcel)}</select></td>
  <td style="min-width:76px">${f(k,'kg')}</td><td style="min-width:92px"><select data-t="k" data-id="${k.id}" data-f="tipo">${opts(TIPOS,k.tipo||'','<option value="">—</option>')}</select></td><td style="min-width:64px">${f(k,'sample','text')}</td><td style="min-width:68px">${f(k,'rend')}</td>
- <td class="r" data-calc="lit:${k.id}"></td><td><button class="x" data-a="delk" data-id="${k.id}">✕</button></td></tr>`).join('')}</tbody>
+ <td class="r" data-calc="lit:${k.id}"></td><td><button class="x" data-a="delk" data-id="${k.id}">✕</button></td></tr><tr><td colspan="8" style="padding-top:0">${tkHtml(k)}</td></tr>`).join('')}</tbody>
  <tfoot><tr><td colspan="2">Total</td><td data-calc="tkg"></td><td></td><td></td><td></td><td class="r" data-calc="tlit"></td><td></td></tr></tfoot></table></div>`:'<div class="empty">Todavía no hay kilos. Añade la primera recogida arriba.</div>'}</div>`}
 
 /* ---- Productividad de la recogida ---- */
@@ -608,7 +637,7 @@ function pdfFichajes(c,mes,quien){
   const filas=filasPdf(w,m1);if(!filas.length)continue;
   const firma=firmaDe(w,m1),vivas=filas.filter(f=>!f.borrado),[an,me]=m1.split('-');
   if(n++)b.push(['\f']);
-  b.push(['Registro de jornada - '+me+'/'+an,16,1],['Empresa o titular: '+(c.titular||'(sin anotar)')],['Explotación: '+([...new Set(vivas.map(f=>(w.dp||{})[f.date]).filter(Boolean))].join(', ')||c.finca||'(sin anotar)')],['Trabajador: '+w.name,11,1,8],['DNI/NIE: '+(w.dni||'(sin anotar)')],['Nº de la Seguridad Social: '+(w.naf||'(sin anotar)')],[['Fecha','Entrada','Salida','Descanso','Horas','Pedazo'],10,1,10]);
+  b.push(['Registro de jornada - '+me+'/'+an,16,1],['Empresa o titular: '+(c.titular||'(sin anotar)')],['Código de explotación: '+codExp(c)],['Explotación: '+([...new Set(vivas.map(f=>(w.dp||{})[f.date]).filter(Boolean))].join(', ')||c.finca||'(sin anotar)')],['Trabajador: '+w.name,11,1,8],['DNI/NIE: '+(w.dni||'(sin anotar)')],['Nº de la Seguridad Social: '+(w.naf||'(sin anotar)')],[['Fecha','Entrada','Salida','Descanso','Horas','Pedazo'],10,1,10]);
   let tot=0;
   filas.forEach(f=>{if(f.borrado){b.push([fLarga(f.date)+' - '+f.cambio,9]);return}const m=mins(f);tot+=m;b.push([[fLarga(f.date),f.e||'-',f.s||'-',f.p?f.p+' min':'-',f.e&&f.s?hm(m):(f.e?'sin salida':'sin fichaje'),String((w.dp||{})[f.date]||'-').slice(0,24)]]);if(f.cambio)b.push(['* '+f.cambio,8])});
   const apuntados=new Set(delMes(w,m1).map(f=>f.date)).size,puestos=new Set(vivas.map(f=>f.date)).size;
@@ -696,7 +725,9 @@ function dlFile(name,text,type){const blob=new Blob(['\ufeff'+text],{type:type+'
  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 
 /* ---- Cuaderno de explotación en PDF (sin librerías) ---- */
-const EXPL=[['titular','Titular'],['finca','Explotación (finca y municipio)'],['cultivos','Cultivos'],['iteaf','ITEAF del equipo vigente hasta']];
+const EXPL=[['titular','Titular'],['finca','Explotación (finca y municipio)'],['codigo','Código de explotación'],['nif','NIF del titular'],['cultivos','Cultivos'],['sistema','Sistema de producción (Convencional, Integrada o Ecológica)'],['nifap','NIF del aplicador'],['nivel','Nivel del carné del aplicador'],['roma','Nº ROMA del equipo'],['iteafu','Fecha de la última ITEAF'],['iteaf','ITEAF del equipo vigente hasta']];
+// Código de explotación: el de la campaña, el de otra o el indicado por el titular.
+const codExp=c=>[c,...[...S.camps].reverse()].map(x=>x.codigo).find(Boolean)||'ES010001489';
 const masMes=d=>{if(!d)return '';const x=new Date(d+'T12:00:00Z'),dia=x.getUTCDate();x.setUTCMonth(x.getUTCMonth()+1);if(x.getUTCDate()!==dia)x.setUTCDate(0);return x.toISOString().slice(0,10)};
 const fLarga=d=>d?d.split('-').reverse().join('/'):'';
 function hacerPdf(bloques,pie){
@@ -728,10 +759,10 @@ function pdfCuaderno(c){
  const plazo=(date,anot)=>(anot?'Registrado: '+fLarga(anot)+(dBetween(date,anot)>dBetween(date,masMes(date))?' (fuera de plazo)':' (en plazo)'):'Fecha de anotación: (sin anotar)')+' - Límite de registro: '+fLarga(masMes(date));
  b.push(['Cuaderno de explotación - Carpeta para inspección',16,1],['Campaña '+String(c.name).replace(/^campaña\s*/i,''),11]);
  b.push(['1. La explotación',13,1,14]);
- par('Titular',c.titular);par('Explotación',c.finca);par('Cultivos',c.cultivos);par('Aplicador',uniq(['apl','carne']));par('Asesor',uniq('asesor'));
+ par('Titular',c.titular);par('Explotación',c.finca);par('Código de explotación',codExp(c));par('NIF del titular',c.nif);par('Sistema de producción',c.sistema);par('Cultivos',c.cultivos);par('Aplicador',uniq(['apl','carne']));par('NIF del aplicador',c.nifap);par('Nivel del carné',c.nivel);par('Asesor',uniq('asesor'));par('Nº ROMA',c.roma);par('Última ITEAF',c.iteafu);
  par('Equipo',uniq('equipo')+(c.iteaf?' - ITEAF vigente hasta '+c.iteaf:''));
  b.push(['Parcelas',11,1,8]);
- c.parcels.forEach(p=>{const d=c.pdata[p]||{};b.push([`${p} - Olivar ${d.variedad||''} - ${d.ha>0?fm(d.ha)+' ha':'superficie sin anotar'} - SIGPAC: ${v(d.sigpac)}`])});
+ c.parcels.forEach(p=>{const d=c.pdata[p]||{},r=leerRef(refDe(c,p))||{};b.push([`${p}: provincia ${v(r.pr||'')}, municipio ${v(r.mu||'')}, agregado ${d.agr||r.ag||0}, zona ${d.zon||r.zo||0}, polígono ${v(r.po)}, parcela ${v(r.pa)}, recinto ${v(d.rec)}`,10,0,6]);b.push([`Superficie cultivada: ${v(d.hacult)} ha - Régimen: ${v(d.riego)} - Cultivo ${d.codcult||'101'} (olivo) - Variedad: código ${v(d.codvar||(/picual/i.test(d.variedad||'')?'10':''))} - Plantación: ${v(d.anyo||'')} - Recolección: ${v(fLarga(d.frec))}`]);b.push([`${p} - Olivar ${d.variedad||''} - ${d.ha>0?fm(d.ha)+' ha':'superficie sin anotar'} - SIGPAC: ${v(d.sigpac)}`])});
  if(!c.parcels.length)b.push(['(sin parcelas)']);
  b.push(['2. Registro de tratamientos y abonados',13,1,14]);
  const supDe=r=>r.parcel?((c.pdata[r.parcel]||{}).ha||0):sum(c.parcels,p=>(c.pdata[p]||{}).ha||0);
@@ -747,7 +778,7 @@ function pdfCuaderno(c){
    if(falta.length)par('Falta',falta.join(', '));
   }else{const sup=supDe(a);
    b.push([`Abonado del ${fLarga(date)}`,11,1,12]);
-   par('Parcela',(a.parcel||'Todas')+(sup>0?' ('+fm(sup)+' ha)':''));par('Producto',a.prod);par('Cantidad',a.sacos>0?fm(a.sacos)+' kg':'');
+   par('Parcela',(a.parcel||'Todas')+(sup>0?' ('+fm(sup)+' ha)':''));par('Producto',a.prod);par('Tipo de fertilizante',a.tipof);par('Riqueza N-P-K',a.npk);if(/org/i.test(a.tipof||''))par('Procedencia',a.proc);par('Cantidad',a.sacos>0?fm(a.sacos)+' kg':'');
    par('Dosis por hectárea',a.sacos>0&&sup>0?fm(Math.round(a.sacos/sup*1000)/1000)+' kg/ha':'');
   }
   b.push([plazo(date,(t||a).anot)]);
@@ -757,7 +788,7 @@ function pdfCuaderno(c){
  const url=URL.createObjectURL(new Blob([hacerPdf(b,'Generado el '+fLarga(today())+' · Gestión del Campo')],{type:'application/pdf'})),el=document.createElement('a');
  el.href=url;el.download='cuaderno_'+String(c.name).replace(/^campaña\s*/i,'').replace(/\W+/g,'-')+'.pdf';document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
-const pdfCard=c=>`<details class="card dd" data-od="pdf"${od('pdf')}><summary>📄 Cuaderno en PDF<small>Datos de la explotación y descarga</small></summary><div style="margin-top:12px">${EXPL.map(([k,l])=>`<label style="display:block;margin-bottom:8px">${l}<input type="text" maxlength="120" data-t="c" data-f="${k}" value="${esc(c[k]||'')}"></label>`).join('')}<button class="btn" style="width:100%" data-a="pdf">Descargar PDF</button></div></details>`;
+const pdfCard=c=>`<details class="card dd" data-od="pdf"${od('pdf')}><summary>📄 Cuaderno en PDF<small>Datos de la explotación y descarga</small></summary><div style="margin-top:12px">${EXPL.map(([k,l])=>`<label style="display:block;margin-bottom:8px">${l}<input type="text" maxlength="120" data-t="c" data-f="${k}" value="${esc(k==='codigo'?codExp(c):c[k]||'')}"></label>`).join('')}<button class="btn" style="width:100%" data-a="pdf">Descargar PDF</button></div></details>`;
 function vCampo(){ens(cur());
  return pdfCard(cur())+`<div class="seg">${[['abo','Abono'],['tra','T. Fitosanitarios']].map(([k,l])=>`<button type="button" data-a="campov" data-v="${k}" class="${k===campoV?'on':''}">${l}</button>`).join('')}</div>`+({abo:vAbo,tra:vTra}[campoV]||vAbo)()}
 function trRow(c,t){const l=psLibre(t),act=l&&l>today()&&t.date<=today(),id=`data-t="t" data-id="${t.id}"`,miss=trMissing(c,t),late=trLate(t);
@@ -769,7 +800,7 @@ function trRow(c,t){const l=psLibre(t),act=l&&l>today()&&t.date<=today(),id=`dat
  <label>Producto${inp('prod','text')}</label>
  <div class="g" style="margin-top:8px"><label>Nº de registro del producto${inp('reg','text')}</label><label>Plaga o motivo<select ${id} data-f="plaga">${opts(pl,t.plaga||'')}</select></label>
  <label>Dosis${inp('dosis','text')}</label><label>Cantidad total${inp('cant','number')}</label>
- <label>Unidad<select ${id} data-f="cantu">${opts(['L','kg'],t.cantu||'L')}</select></label><label>Superficie (ha)${inp('sup','number')}</label>
+ <label>Unidad<select ${id} data-f="cantu">${opts(['L','ml','kg','g'],t.cantu||'L')}</select></label><label>Superficie (ha)${inp('sup','number')}</label>
  <label>Plazo de seguridad (días)${inp('ps','number')}</label><label>Coste (€)${inp('amount','number')}</label></div>
  <label style="display:block;margin-top:8px">Equipo de aplicación (nº ROMA)${inp('equipo','text')}</label>
  <div class="g" style="margin-top:8px"><label>Aplicador${inp('apl','text')}</label><label>Nº de carné${inp('carne','text')}</label></div>
@@ -797,7 +828,7 @@ function vTra(){const c=ens(cur()),rows=[...c.tratas].sort((a,b)=>a.date<b.date?
  <div class="g"><label>Fecha<input type="date" id="t-d" value="${lastDate||today()}"></label><label>Pedazo<select id="t-p">${parcelOpts(c,lastParcel,'Todas')}</select></label></div>
  <label>Producto (nombre comercial)<input id="t-pr" list="t-prods" autocomplete="off" data-enter="addt"></label><datalist id="t-prods">${prods.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
  <div class="g" style="margin-top:8px"><label>Nº de registro del producto<input id="t-reg" data-enter="addt"></label><label>Plaga o motivo<select id="t-pl">${opts(PLAGAS,'')}</select></label>
- <label>Dosis<input id="t-do" placeholder="Ej.: 2 L/ha" data-enter="addt"></label><label>Cantidad total<div class="row" style="gap:6px"><input id="t-ct" type="number" step="any" inputmode="decimal" placeholder="Auto" style="margin:0" data-enter="addt"><select id="t-cu" style="width:84px;margin:0"><option>L</option><option>kg</option></select></div></label></div>
+ <label>Dosis<input id="t-do" placeholder="Ej.: 2 L/ha" data-enter="addt"></label><label>Cantidad total<div class="row" style="gap:6px"><input id="t-ct" type="number" step="any" inputmode="decimal" placeholder="Auto" style="margin:0" data-enter="addt"><select id="t-cu" style="width:84px;margin:0"><option>L</option><option>ml</option><option>kg</option><option>g</option></select></div></label></div>
  <details class="tm"${hay?'':' open'}><summary>Más datos: equipo, aplicador, plazo de seguridad…</summary><div>
  <label>Equipo de aplicación (nº ROMA)<input id="t-eq" value="${esc(ult('equipo'))}" data-enter="addt"></label>
  <div class="g" style="margin-top:8px"><label>Aplicador<input id="t-ap" value="${esc(ult('apl'))}" data-enter="addt"></label><label>Nº de carné<input id="t-cn" value="${esc(ult('carne'))}" data-enter="addt"></label></div>
@@ -816,13 +847,15 @@ function vPar(){const c=ens(cur());
  <div class="g"><label>Hectáreas${inp(p,'ha','number')}</label><label>Olivos<input type="number" inputmode="numeric" data-t="ol" data-p="${esc(p)}" value="${c.olivos[p]||''}"></label>
  <label>Variedad<input list="vars" autocomplete="off" data-t="pd" data-p="${esc(p)}" data-f="variedad" value="${esc(d.variedad||'')}"></label>
  <label>Secano o riego<select data-t="pd" data-p="${esc(p)}" data-f="riego">${opts(['Secano','Riego'],d.riego||'','<option value=""></option>')}</select></label>
- <label>Año de plantación${inp(p,'anyo','number')}</label><label>Ref. SIGPAC${inp(p,'sigpac','text','Pol. 28 · Parc. 27')}</label></div>
+ <label>Año de plantación${inp(p,'anyo','number')}</label><label>Ref. SIGPAC${inp(p,'sigpac','text','23/2 · Pol. 28 · Parc. 27')}</label>
+ <label>Agregado${inp(p,'agr','text','0')}</label><label>Zona${inp(p,'zon','text','0')}</label><label>Recinto${inp(p,'rec','text')}</label><label>Superficie cultivada (ha)${inp(p,'hacult','text')}</label>
+ <label>Código del cultivo${inp(p,'codcult','text','Olivo: 101')}</label><label>Código de variedad${inp(p,'codvar','text','Picual: 10')}</label><label>Fecha de recolección${inp(p,'frec','date')}</label></div>
  <button class="btn o" style="width:100%;margin:8px 0" data-a="sgp" data-p="${esc(p)}">📡 Rellenar desde SIGPAC</button>
  <label>Notas${inp(p,'notas','text')}</label>
  <div style="margin-top:10px">${kv('Kilos recogidos','pkg',p)}${kv('Kg por olivo','pko',p)}${kv('Kg por hectárea','pkh',p)}${kv('Densidad','pdn',p)}${kv('Litros de aceite','plt',p)}${kv('Gastos directos','pcs',p)}</div>${geoBlock(c,p,i)}</div></details>`}).join('')||'<div class="empty">Añade tu primer pedazo.</div>'}
  ${geoIntro()}
  <p class="mu" style="margin:-6px 0 14px">Gastos directos: abono, tratamientos y gastos apuntados a ese pedazo, sin jornales.</p>
- <div class="card"><h2>Añadir pedazo</h2><div class="g" style="margin-bottom:8px"><label>Polígono<input id="np-pol" type="number" inputmode="numeric"></label><label>Parcela<input id="np-par" type="number" inputmode="numeric"></label></div><p class="mu" style="margin:0 0 8px">Con polígono y parcela, la superficie y el terreno se rellenan solos.</p><div class="row"><input id="np" placeholder="Nombre" data-enter="addp" style="margin:0"><input id="np-o" type="number" inputmode="numeric" placeholder="Olivos" data-enter="addp" style="width:96px;margin:0"><button class="btn o" data-a="addp">Añadir</button></div>
+ <div class="card"><h2>Añadir pedazo</h2><div class="g" style="margin-bottom:8px"><label>Provincia<input id="np-pr" type="number" inputmode="numeric" placeholder="Jaén: 23"></label><label>Municipio<input id="np-mu" type="number" inputmode="numeric" placeholder="Alcalá la Real: 2"></label><label>Polígono<input id="np-pol" type="number" inputmode="numeric"></label><label>Parcela<input id="np-par" type="number" inputmode="numeric"></label></div><p class="mu" style="margin:0 0 8px">Con provincia, municipio, polígono y parcela, la superficie y el terreno se rellenan solos.</p><div class="row"><input id="np" placeholder="Nombre" data-enter="addp" style="margin:0"><input id="np-o" type="number" inputmode="numeric" placeholder="Olivos" data-enter="addp" style="width:96px;margin:0"><button class="btn o" data-a="addp">Añadir</button></div>
  <p class="mu" style="margin:8px 0 0">Para quitar un pedazo: Menú → Ajustes.</p></div>`}
 function vAbo(){const c=cur(),rows=[...c.abonos].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  const inp=(g,fl,t)=>`<input type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''} data-t="b" data-id="${g.id}" data-f="${fl}" value="${esc(g[fl]||'')}">`;
@@ -832,6 +865,7 @@ function vAbo(){const c=cur(),rows=[...c.abonos].sort((a,b)=>a.date<b.date?1:a.d
  <label>Fecha<input type="date" id="b-d" value="${lastDate||today()}"></label>
  <label>Pedazo<select id="b-p">${parcelOpts(c,lastParcel)}</select><div id="b-olw">${olHtml()}</div></label>
  <label>Producto<input type="text" id="b-n" maxlength="80" list="b-prods" autocomplete="off" placeholder="Ej.: NPK 15-15-15"></label><datalist id="b-prods">${[...new Set(c.abonos.map(a=>a.prod).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+ <label>Tipo de fertilizante<select id="b-tf"><option value="">(elegir)</option><option>Mineral</option><option>Orgánico</option><option>Órgano-mineral</option><option>Foliar</option></select></label><label>Riqueza N-P-K<input type="text" id="b-npk" maxlength="30" placeholder="15-15-15"></label><label>Procedencia (si es orgánico: REGA o justificante)<input type="text" id="b-or" maxlength="60"></label>
  <label>Kilos<input type="number" step="any" inputmode="decimal" id="b-s" data-enter="addb"></label>
  <label>€ por kilo<input type="number" step="any" inputmode="decimal" id="b-pr" data-enter="addb"></label>
  
@@ -840,10 +874,10 @@ function vAbo(){const c=cur(),rows=[...c.abonos].sort((a,b)=>a.date<b.date?1:a.d
  <button class="btn" style="width:100%" data-a="addb">Añadir abono</button></div>
  <div class="card"><h2>Abono por pedazo</h2>${bars(pb,eur)}</div>
  <div class="card"><h2>Registro <span class="mu">· ${c.abonos.length} entradas</span></h2>
- ${rows.length?`<div class="tw"><table style="min-width:680px"><thead><tr><th>Fecha</th><th>Pedazo</th><th>Producto</th><th>Kilos</th><th>€/kilo</th><th>Olivos</th><th>Importe €</th><th></th></tr></thead><tbody>
+ ${rows.length?`<div class="tw"><table style="min-width:680px"><thead><tr><th>Fecha</th><th>Pedazo</th><th>Producto</th><th>Tipo</th><th>N-P-K</th><th>Procedencia</th><th>Kilos</th><th>€/kilo</th><th>Olivos</th><th>Importe €</th><th></th></tr></thead><tbody>
  ${rows.map(g=>`<tr><td style="min-width:128px">${inp(g,'date','date')}</td><td style="min-width:104px"><select data-t="b" data-id="${g.id}" data-f="parcel">${parcelOpts(c,g.parcel)}</select></td>
- <td style="min-width:130px">${inp(g,'prod','text')}</td><td style="min-width:64px">${inp(g,'sacos','number')}</td><td style="min-width:64px">${inp(g,'precio','number')}</td><td class="r" data-calc="ol:${g.id}"></td><td style="min-width:80px">${inp(g,'amount','number')}</td><td><button class="x" data-a="delb" data-id="${g.id}">✕</button></td></tr>`).join('')}</tbody>
- <tfoot><tr><td colspan="3">Total</td><td data-calc="tsac"></td><td></td><td></td><td data-calc="tab"></td><td></td></tr></tfoot></table></div>`:'<div class="empty">Todavía no hay abono apuntado.</div>'}</div>`}
+ <td style="min-width:130px">${inp(g,'prod','text')}</td><td style="min-width:100px">${inp(g,'tipof','text')}</td><td style="min-width:90px">${inp(g,'npk','text')}</td><td style="min-width:120px">${inp(g,'proc','text')}</td><td style="min-width:64px">${inp(g,'sacos','number')}</td><td style="min-width:64px">${inp(g,'precio','number')}</td><td class="r" data-calc="ol:${g.id}"></td><td style="min-width:80px">${inp(g,'amount','number')}</td><td><button class="x" data-a="delb" data-id="${g.id}">✕</button></td></tr>`).join('')}</tbody>
+ <tfoot><tr><td colspan="6">Total</td><td data-calc="tsac"></td><td></td><td></td><td data-calc="tab"></td><td></td></tr></tfoot></table></div>`:'<div class="empty">Todavía no hay abono apuntado.</div>'}</div>`}
 
 const CMP=[['ben','Beneficio'],['kg','Kilos'],['litros','Litros'],['rend','Rendimiento'],['ing','Ingresos'],['gas','Gastos'],['clit','Coste por litro'],['kjor','Kg por jornal']];
 let cmpM='ben';
@@ -930,6 +964,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='hardreload'){(async()=>{try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}location.reload()})();return}
  if(a==='simset'){const q=calc(c),v=b.dataset.v;simP=v==='min'?Math.ceil(q.pmin*20)/20:v==='med'?(q.pmed>0?q.pmed:null):v==='ve'?PRECIOS.r[0][1]:PRECIOS.r[2][1];
   const sl=document.getElementById('sim-r');if(sl&&simP>0)sl.value=Math.min(5,Math.max(1,Math.round(simP*20)/20));paint();return}
+ if(a==='addtk'){pedirTicket(c.id,id);return}
+ if(a==='deltk'){const k=c.kilos.find(x=>x.id===id);if(!k||!confirm('¿Quitar este ticket?'))return;const t=k.tk;k.tk='';save();render();fetch('api/tickets/'+t,{method:'DELETE'}).catch(()=>{});return}
  if(a==='pdf'){pdfCuaderno(c);return}
  if(a==='addt'){ens(c);const pr=val('t-pr').trim();if(!pr){focusId('t-pr');return}
   lastDate=val('t-d')||today();lastParcel=val('t-p');
@@ -984,7 +1020,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   lastDate=val('g-d')||today();c.gastos.push({id:uid(),date:lastDate,cat:val('g-c').trim()||'Otros',parcel:val('g-p'),note:val('g-n').trim(),amount:am});save();render();focusId('g-a');return}
  if(a==='delg'){c.gastos=c.gastos.filter(x=>x.id!==id);save();render();return}
  if(a==='addb'){const s=num(val('b-s')),pr=num(val('b-pr'));const am=s>0&&pr>0?s*pr:num(val('b-a'));if(!(am>0)){focusId('b-a');return}
-  lastDate=val('b-d')||today();lastParcel=val('b-p');c.abonos.push({id:uid(),date:lastDate,parcel:lastParcel,prod:val('b-n').trim(),anot:today(),sacos:s,precio:pr,amount:am});save();render();focusId('b-s');return}
+  lastDate=val('b-d')||today();lastParcel=val('b-p');c.abonos.push({id:uid(),date:lastDate,parcel:lastParcel,prod:val('b-n').trim(),tipof:val('b-tf'),npk:val('b-npk').trim(),proc:val('b-or').trim(),anot:today(),sacos:s,precio:pr,amount:am});save();render();focusId('b-s');return}
  if(a==='delb'){c.abonos=c.abonos.filter(x=>x.id!==id);save();render();return}
  if(a==='addf'){const w=val('f-w').trim();if(!w){focusId('f-w');return}lastDate=val('f-d')||today();c.fuera.push({id:uid(),date:lastDate,who:w,amount:num(val('f-a')),note:val('f-n').trim()});save();render();focusId('f-w');return}
  if(a==='delf'){c.fuera=c.fuera.filter(x=>x.id!==id);save();render();return}
@@ -995,8 +1031,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='cancelol'){document.getElementById('b-olw').innerHTML=olHtml();updOl();return}
  if(a==='usep'){c[b.dataset.f]=num(b.dataset.v);save();render();return}
  if(a==='usep3'){c.autoP=true;save();render();return}
- if(a==='addp'){const n=val('np').trim();if(n&&!c.parcels.includes(n)){c.parcels.push(n);c.olivos[n]=num(val('np-o'));openD['pz'+n]=true;save();const po=num(val('np-pol')),pa=num(val('np-par'));if(po>0&&pa>0)desdeSigpac(c.id,n,po,pa)}render();return}
- if(a==='sgp'){const n=b.dataset.p,m=/Pol\. (\d+) · Parc\. (\d+)/.exec(polPar(c,n));if(!m){showBar('Escribe antes la Ref. SIGPAC: Pol. 28 · Parc. 27','Vale',()=>{},7000);return}desdeSigpac(c.id,n,+m[1],+m[2]);return}
+ if(a==='addp'){const n=val('np').trim();if(n&&!c.parcels.includes(n)){c.parcels.push(n);c.olivos[n]=num(val('np-o'));openD['pz'+n]=true;save();const r={pr:num(val('np-pr')),mu:num(val('np-mu')),po:num(val('np-pol')),pa:num(val('np-par'))};if(r.po>0&&r.pa>0){if(r.pr>0&&r.mu>0)desdeSigpac(c.id,n,r);else showBar('Pedazo añadido. Falta provincia o municipio: complétalo en su Ref. SIGPAC','Vale',()=>{},9000)}}render();return}
+ if(a==='sgp'){const n=b.dataset.p,r=leerRef(refDe(c,n));if(!r||!(r.pr>0&&r.mu>0&&r.po>0&&r.pa>0)){showBar('Escribe la Ref. SIGPAC completa: 23/2 · Pol. 28 · Parc. 27','Vale',()=>{},9000);return}desdeSigpac(c.id,n,r);return}
  if(a==='delp'){delete c.olivos[c.parcels.splice(+b.dataset.i,1)[0]];save();render();return}
  if(a==='delc'){if(was!=='c'){armed='c';render();return}S.dels=(S.dels||[]).concat(c.id);S.camps=S.camps.filter(x=>x.id!==c.id);S.cur=S.camps[0].id;save(true);render();return}
  if(a==='exp'){const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),dl=document.createElement('a');dl.href=u;dl.download='copia_aceituna_'+today()+'.json';document.body.appendChild(dl);dl.click();dl.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);$('#msg').textContent='Copia descargada en tu dispositivo.';return}
