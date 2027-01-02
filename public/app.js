@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v60 · 29 dic 2026';
+const APP_V='v61 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -818,6 +818,18 @@ function excelCuaderno(c){
  el.href=url;el.download='cuaderno_'+String(c.name).replace(/^campaña\s*/i,'').replace(/\W+/g,'-')+'.xlsx';document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 const explHtml=c=>`<details class="tm" data-od="expl"${od('expl')}><summary>👤 Datos de la explotación y del aplicador</summary><div>${EXPL.map(([k,l])=>`<label style="display:block;margin-bottom:8px">${l}<input type="${k==='iteafu'?'date':'text'}" maxlength="120" data-t="c" data-f="${k}" value="${esc(k==='codigo'?codExp(c):c[k]||'')}"></label>`).join('')}</div></details>`;
+// Listas de ayuda: materias activas habituales del olivar. La autorización se comprueba en la etiqueta.
+const PRODUCTOS=[['Repilo y aceituna jabonosa',['Cobre (oxicloruro)','Cobre (hidróxido)','Caldo bordelés (sulfato cuprocálcico)','Difenoconazol','Dodina']],
+ ['Mosca, prays y otras plagas',['Deltametrina 2,5%','Lambda cihalotrin 10%','Acetamiprid 20%','Spinosad cebo (Spintor-Cebo)','Beauveria bassiana (Naturalis)','Bacillus thuringiensis','Caolín']],
+ ['Herbicidas',['Glifosato 36%','MCPA','Diflufenican']]];
+const EQUIPOS=['Atomizador (turbo) suspendido','Atomizador (turbo) arrastrado','Pulverizador de barras (herbicida)','Cuba con pistolas o mangueras','Mochila manual','Mochila de batería','Mochila a motor','Dron'];
+const elegir=(c,campo,grupos)=>{const usados=[...new Set(S.camps.flatMap(x=>(x.tratas||[]).map(t=>t[campo]).filter(Boolean)))];
+ const op=l=>l.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
+ return `<select data-elegir="${campo}" style="margin-bottom:6px"><option value="">Elegir de la lista…</option>${usados.length?`<optgroup label="Los que ya has usado">${op(usados)}</optgroup>`:''}${grupos.map(([n,l])=>`<optgroup label="${n}">${op(l)}</optgroup>`).join('')}</select>`};
+// Al elegir se rellena la casilla; también se puede escribir a mano.
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.elegir;if(!k||!e.target.value)return;const v=e.target.value,i=document.getElementById(k==='prod'?'t-pr':'t-eq');if(!i)return;i.value=v;
+ if(k==='prod'){const prev=S.camps.flatMap(x=>x.tratas||[]).reverse().find(t=>t.prod===v&&t.reg),r=document.getElementById('t-reg');if(r)r.value=prev?prev.reg:''}
+ i.dispatchEvent(new Event('input',{bubbles:true}));e.target.value=''});
 const pdfCard=c=>`<details class="card dd" data-od="pdf"${od('pdf')}><summary>📄 Cuaderno en PDF<small>Descargar en PDF o Excel</small></summary><div style="margin-top:12px"><button class="btn" style="width:100%" data-a="pdf">Descargar PDF</button><button class="btn o" style="width:100%;margin-top:8px" data-a="xls">Descargar Excel (modelo del Ministerio)</button></div></details>`;
 function vCampo(){ens(cur());
  return pdfCard(cur())+`<div class="seg">${[['abo','Abono'],['tra','T. Fitosanitarios']].map(([k,l])=>`<button type="button" data-a="campov" data-v="${k}" class="${k===campoV?'on':''}">${l}</button>`).join('')}</div>`+({abo:vAbo,tra:vTra}[campoV]||vAbo)()}
@@ -856,11 +868,11 @@ function vTra(){const c=ens(cur()),rows=[...c.tratas].sort((a,b)=>a.date<b.date?
  <div class="stats"><div class="st"><span>Tratamientos</span><b data-calc="tn"></b></div><div class="st"><span>Coste</span><b data-calc="ttr"></b></div></div>
  <div class="card"><h2>Apuntar tratamiento</h2><p class="mu" style="margin:-4px 0 10px">Apunta los datos del registro. Se guardan en tu cuenta y puedes descargarlos en CSV. Si apuntas aquí el coste, no lo repitas en Gastos.</p>
  <div class="g"><label>Fecha<input type="date" id="t-d" value="${lastDate||today()}"></label><label>Pedazo<select id="t-p">${parcelOpts(c,lastParcel,'Todas')}</select></label></div>
- <label>Producto (nombre comercial)<input id="t-pr" list="t-prods" autocomplete="off" data-enter="addt"></label><datalist id="t-prods">${prods.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+ <label>Producto (nombre comercial)${elegir(cur(),'prod',PRODUCTOS)}<input placeholder="…o escríbelo" id="t-pr" list="t-prods" autocomplete="off" data-enter="addt"></label><datalist id="t-prods">${prods.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
  <div class="g" style="margin-top:8px"><label>Nº de registro del producto<input id="t-reg" data-enter="addt"></label><label>Plaga o motivo<select id="t-pl">${opts(PLAGAS,'')}</select></label>
  <label>Dosis<input id="t-do" placeholder="Ej.: 2 L/ha" data-enter="addt"></label><label>Cantidad total<div class="row" style="gap:6px"><input id="t-ct" type="number" step="any" inputmode="decimal" placeholder="Auto" style="margin:0" data-enter="addt"><select id="t-cu" style="width:84px;margin:0"><option>L</option><option>ml</option><option>kg</option><option>g</option></select></div></label></div>
  <details class="tm"${hay?'':' open'}><summary>Más datos: equipo, aplicador, plazo de seguridad…</summary><div>
- <label>Equipo de aplicación (nº ROMA)<input id="t-eq" value="${esc(ult('equipo'))}" data-enter="addt"></label>
+ <label>Equipo de aplicación (nº ROMA)${elegir(cur(),'equipo',[['Equipos habituales',EQUIPOS]])}<input placeholder="…o escríbelo (añade el nº ROMA)" id="t-eq" value="${esc(ult('equipo'))}" data-enter="addt"></label>
  <div class="g" style="margin-top:8px"><label>Aplicador<input id="t-ap" value="${esc(ult('apl'))}" data-enter="addt"></label><label>Nº de carné<input id="t-cn" value="${esc(ult('carne'))}" data-enter="addt"></label></div>
  <label style="display:block;margin-top:8px">Asesor (nombre y nº ROPO, si lo hay)<input id="t-as" value="${esc(ult('asesor'))}" data-enter="addt"></label>
  <div class="g" style="margin-top:8px"><label>Plazo de seguridad (días)<input id="t-ps" type="number" inputmode="numeric" data-enter="addt"></label><label>Superficie (ha)<input id="t-sup" type="number" step="any" inputmode="decimal" placeholder="Auto" data-enter="addt"></label>
