@@ -4,7 +4,7 @@ const firebaseConfig=window.FIREBASE_CONFIG||{};
 if(!firebaseConfig.apiKey||/PEGA_/.test(JSON.stringify(firebaseConfig))){document.getElementById('app').innerHTML='<div class="boot">⚙️ Falta configurar Firebase.<br><span>Rellena el archivo public/firebase-config.js (mira el LEEME).</span></div>';throw new Error('Firebase sin configurar')}
 const KEY='campanas_aceituna_v1';
 const CATS=['Estacas','Gomas','Tala','Arreglo cuba','Arreglos','Líquido cuba','Riesgos laborales','Líquido curar hierba','Picar leña','Aproliva','Gasolina coche','Gasolina máquina','Otros'];
-const APP_V='v61 · 29 dic 2026';
+const APP_V='v62 · 29 dic 2026';
 
 /* ---- Validación de datos: se aplica a todo lo que entra (móvil, nube e importaciones) ---- */
 const SAFE_ID=/^[\w-]{1,64}$/,BAD_KEY=/^(__proto__|constructor|prototype)$/;
@@ -724,7 +724,7 @@ function dlFile(name,text,type){const blob=new Blob(['\ufeff'+text],{type:type+'
  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 
 /* ---- Cuaderno de explotación en PDF (sin librerías) ---- */
-const EXPL=[['titular','Titular'],['finca','Explotación (finca y municipio)'],['codigo','Código de explotación'],['nif','NIF del titular'],['sistema','Sistema de producción (Convencional, Integrada o Ecológica)'],['nifap','NIF del aplicador'],['nivel','Nivel del carné del aplicador'],['iteafu','Fecha de la última ITEAF']];
+const EXPL=[['titular','Titular'],['finca','Explotación'],['codigo','Código de explotación'],['nif','NIF del titular'],['sistema','Sistema de producción (Convencional, Integrada o Ecológica)'],['nifap','NIF del aplicador'],['nivel','Nivel del carné del aplicador']];
 // Código de explotación: el de la campaña, el de otra o el indicado por el titular.
 const codExp=c=>[c,...[...S.camps].reverse()].map(x=>x.codigo).find(Boolean)||'ES010001489';
 const masMes=d=>{if(!d)return '';const x=new Date(d+'T12:00:00Z'),dia=x.getUTCDate();x.setUTCMonth(x.getUTCMonth()+1);if(x.getUTCDate()!==dia)x.setUTCDate(0);return x.toISOString().slice(0,10)};
@@ -758,7 +758,7 @@ function pdfCuaderno(c){
  const plazo=(date,anot)=>(anot?'Registrado: '+fLarga(anot)+(dBetween(date,anot)>dBetween(date,masMes(date))?' (fuera de plazo)':' (en plazo)'):'Fecha de anotación: (sin anotar)')+' - Límite de registro: '+fLarga(masMes(date));
  b.push(['Cuaderno de explotación - Carpeta para inspección',16,1],['Campaña '+String(c.name).replace(/^campaña\s*/i,''),11]);
  b.push(['1. La explotación',13,1,14]);
- par('Titular',c.titular);par('Explotación',c.finca);par('Código de explotación',codExp(c));par('NIF del titular',c.nif);par('Sistema de producción',c.sistema);par('Aplicador',uniq(['apl','carne']));par('NIF del aplicador',c.nifap);par('Nivel del carné',c.nivel);par('Asesor',uniq('asesor'));par('Última ITEAF',c.iteafu);
+ par('Titular',c.titular);par('Explotación',c.finca||explDe(c,''));par('Código de explotación',codExp(c));par('NIF del titular',c.nif);par('Sistema de producción',c.sistema);par('Aplicador',uniq(['apl','carne']));par('NIF del aplicador',c.nifap);par('Nivel del carné',c.nivel);par('Asesor',uniq('asesor'));par('Última ITEAF',c.iteafu);
  par('Equipo',uniq('equipo'));
  b.push(['Parcelas',11,1,8]);
  c.parcels.forEach(p=>{const d=c.pdata[p]||{},r=leerRef(refDe(c,p))||{};b.push([`${p}: provincia ${v(r.pr||'')}, municipio ${v(r.mu||'')}, agregado ${d.agr||r.ag||0}, zona ${d.zon||r.zo||0}, polígono ${v(r.po)}, parcela ${v(r.pa)}, recinto ${v(d.rec)}`,10,0,6]);b.push([`Superficie cultivada: ${v(d.hacult)} ha - Régimen: ${v(d.riego)} - Cultivo ${d.codcult||'101'} (olivo) - Variedad: código ${v(d.codvar||(/picual/i.test(d.variedad||'')?'10':''))} - Plantación: ${v(d.anyo||'')} - Recolección: ${v(fLarga(d.frec))}`]);b.push([`${p} - Olivar ${d.variedad||''} - ${d.ha>0?fm(d.ha)+' ha':'superficie sin anotar'} - SIGPAC: ${v(d.sigpac)}`])});
@@ -771,7 +771,7 @@ function pdfCuaderno(c){
    b.push([`Tratamiento del ${fLarga(date)}${falta.length?' - Pendiente de datos':''}`,11,1,12]);
    par('Parcela',(t.parcel||'Todas')+(sup>0?' ('+fm(sup)+' ha)':''));par('Plaga o motivo',t.plaga);par('Producto',t.prod);par('Nº de registro',t.reg);
    par('Cantidad',t.cant>0?fm(t.cant)+' '+u:'');par('Dosis por hectárea',t.cant>0&&sup>0?fm(Math.round(t.cant/sup*1000)/1000)+' '+u+'/ha':t.dosis);
-   par('Aplicador y equipo',[t.apl,t.carne&&'carné '+t.carne,t.equipo].filter(Boolean).join(' - '));par('Datos del aplicador',['NIF '+v(c.nifap),'nivel '+v(c.nivel),'última ITEAF '+v(fLarga(c.iteafu))].join(', '));par('Explotación',[v(c.titular),'NIF '+v(c.nif),'código '+codExp(c),v(c.finca)].join(', '));
+   par('Aplicador y equipo',[t.apl,t.carne&&'carné '+t.carne,t.equipo].filter(Boolean).join(' - '));par('Datos del aplicador',['NIF '+v(c.nifap),'nivel '+v(c.nivel),'última ITEAF '+v(fLarga(c.iteafu))].join(', '));par('Explotación',[v(c.titular),'NIF '+v(c.nif),'código '+codExp(c),explDe(c,t.parcel)].join(', '));
    if(t.ps>0)par('Plazo de seguridad',t.ps+' días');
    par('Eficacia',[t.efi||'Pendiente de recoger',t.efin].filter(Boolean).join(' - '));
    if(falta.length)par('Falta',falta.join(', '));
@@ -807,7 +807,7 @@ function hacerXlsx(hojas){
 function excelCuaderno(c){
  ens(c);const d=p=>c.pdata[p]||{},orden=p=>p?c.parcels.indexOf(p)+1:'Todas',ha=p=>+(d(p).hacult||d(p).ha)||'',vari=p=>d(p).variedad||'';
  const tr=[...c.tratas].sort((a,b)=>a.date<b.date?-1:1);
- const general=[['1. INFORMACIÓN GENERAL'],['Explotación / titular',c.titular||''],['Nombre de la explotación',c.finca||''],['Año / campaña',c.name],['NIF',c.nif||''],['Código de explotación',codExp(c)],['Sistema de producción',c.sistema||''],['Aplicador: NIF',c.nifap||''],['Aplicador: nivel de carné',c.nivel||''],['Fecha última ITEAF',fLarga(c.iteafu)]];
+ const general=[['1. INFORMACIÓN GENERAL'],['Explotación / titular',c.titular||''],['Nombre de la explotación',c.finca||explDe(c,'')],['Año / campaña',c.name],['NIF',c.nif||''],['Código de explotación',codExp(c)],['Sistema de producción',c.sistema||''],['Aplicador: NIF',c.nifap||''],['Aplicador: nivel de carné',c.nivel||''],['Fecha última ITEAF',fLarga(c.iteafu)]];
  const parc=[['Nº de orden','Denominación','Código provincia','Término municipal','Código agregado','Zona','Nº de polígono','Nº de parcela','Nº de recinto','Uso SIGPAC','Superficie SIGPAC (ha)','Superficie cultivada (ha)','Especie','Variedad','Código EPPO','Fecha de siembra/plantación','Fecha de recolección','Secano/Regadío'],
   ...c.parcels.map((p,i)=>{const x=d(p),r=leerRef(refDe(c,p))||{};return [i+1,p,r.pr||'',r.mu||'',x.agr||r.ag||0,x.zon||r.zo||0,r.po||'',r.pa||'',x.rec||'',x.sg_uso||'',+x.ha||'',+x.hacult||'','Olivo',vari(p),'OLVEU',x.anyo||'',fLarga(x.frec),x.riego||'']})];
  const fito=[['Id. parcelas','Especie','Variedad','Superficie cultivada (ha)','Superficie tratada (ha)','Fecha inicio','Fecha fin','Problema fitosanitario','Nombre comercial','Nº registro','Dosis (cantidad)','Dosis (unidad)','Aplicador','Nº de carné','Equipo','Plazo de seguridad (días)','Eficacia','Observaciones','Titular','NIF titular','Código de explotación','NIF aplicador','Nivel de carné'],
@@ -817,19 +817,31 @@ function excelCuaderno(c){
  const url=URL.createObjectURL(hacerXlsx([['1-Información general',general],['2-Parcelario',parc],['3-GIP y fitosanitarios',fito],['Abonado',abo],['5-Cosecha',cos]])),el=document.createElement('a');
  el.href=url;el.download='cuaderno_'+String(c.name).replace(/^campaña\s*/i,'').replace(/\W+/g,'-')+'.xlsx';document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
-const explHtml=c=>`<details class="tm" data-od="expl"${od('expl')}><summary>👤 Datos de la explotación y del aplicador</summary><div>${EXPL.map(([k,l])=>`<label style="display:block;margin-bottom:8px">${l}<input type="${k==='iteafu'?'date':'text'}" maxlength="120" data-t="c" data-f="${k}" value="${esc(k==='codigo'?codExp(c):c[k]||'')}"></label>`).join('')}</div></details>`;
 // Listas de ayuda: materias activas habituales del olivar. La autorización se comprueba en la etiqueta.
 const PRODUCTOS=[['Repilo y aceituna jabonosa',['Cobre (oxicloruro)','Cobre (hidróxido)','Caldo bordelés (sulfato cuprocálcico)','Difenoconazol','Dodina']],
  ['Mosca, prays y otras plagas',['Deltametrina 2,5%','Lambda cihalotrin 10%','Acetamiprid 20%','Spinosad cebo (Spintor-Cebo)','Beauveria bassiana (Naturalis)','Bacillus thuringiensis','Caolín']],
  ['Herbicidas',['Glifosato 36%','MCPA','Diflufenican']]];
 const EQUIPOS=['Atomizador (turbo) suspendido','Atomizador (turbo) arrastrado','Pulverizador de barras (herbicida)','Cuba con pistolas o mangueras','Mochila manual','Mochila de batería','Mochila a motor','Dron'];
-const elegir=(c,campo,grupos)=>{const usados=[...new Set(S.camps.flatMap(x=>(x.tratas||[]).map(t=>t[campo]).filter(Boolean)))];
- const op=l=>l.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
- return `<select data-elegir="${campo}" style="margin-bottom:6px"><option value="">Elegir de la lista…</option>${usados.length?`<optgroup label="Los que ya has usado">${op(usados)}</optgroup>`:''}${grupos.map(([n,l])=>`<optgroup label="${n}">${op(l)}</optgroup>`).join('')}</select>`};
-// Al elegir se rellena la casilla; también se puede escribir a mano.
-document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.elegir;if(!k||!e.target.value)return;const v=e.target.value,i=document.getElementById(k==='prod'?'t-pr':'t-eq');if(!i)return;i.value=v;
- if(k==='prod'){const prev=S.camps.flatMap(x=>x.tratas||[]).reverse().find(t=>t.prod===v&&t.reg),r=document.getElementById('t-reg');if(r)r.value=prev?prev.reg:''}
- i.dispatchEvent(new Event('input',{bubbles:true}));e.target.value=''});
+const usadosDe=campo=>[...new Set(S.camps.flatMap(x=>(x.tratas||[]).map(t=>t[campo]).filter(Boolean)))];
+const combo=(id,campo,base,valor,ph)=>`<div style="position:relative"><input id="${id}" data-combo="${campo}" value="${esc(valor)}" placeholder="${ph} ▾" autocomplete="off" maxlength="80" data-enter="addt"><div class="cb" hidden style="position:absolute;left:0;right:0;top:100%;z-index:20;max-height:240px;overflow:auto;background:#fff;color:#1d2b1f;box-shadow:0 10px 24px rgba(0,0,0,.25);border:1px solid #9aa88f;border-radius:12px">${[...new Set([...usadosDe(campo),...base])].map(v=>`<div data-op="${esc(v)}" style="padding:11px 12px;font-size:15px;cursor:pointer">${esc(v)}</div>`).join('')}</div></div>`;
+const cbDe=i=>i.parentElement.querySelector('.cb');
+const filtrar=(i,todo)=>{const l=cbDe(i),q=todo?'':i.value.trim().toLowerCase();let n=0;for(const o of l.children){const ok=o.dataset.op.toLowerCase().includes(q);o.hidden=!ok;if(ok)n++}l.hidden=!n};
+for(const ev of ['focusin','click'])document.addEventListener(ev,e=>{if(e.target.dataset&&e.target.dataset.combo)filtrar(e.target,true)});
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.combo)filtrar(e.target)});
+document.addEventListener('click',e=>{const o=e.target.closest&&e.target.closest('[data-op]');
+ if(o){e.preventDefault();const l=o.parentElement,i=l.parentElement.querySelector('input');i.value=o.dataset.op;l.hidden=true;
+  if(i.dataset.combo==='prod'){const prev=S.camps.flatMap(x=>x.tratas||[]).reverse().find(t=>t.prod===i.value&&t.reg),r=document.getElementById('t-reg');if(r)r.value=prev?prev.reg:''}return}
+ document.querySelectorAll('.cb').forEach(l=>{if(!l.parentElement.contains(e.target))l.hidden=true})},true);
+/* ---- Relleno automático del tratamiento ---- */
+const MUNIS={'23/2':'Alcalá la Real'};
+const muniDe=(c,p)=>{const r=leerRef(refDe(c,p));return r&&r.pr&&r.mu?MUNIS[r.pr+'/'+r.mu]||'municipio '+r.pr+'/'+r.mu:''};
+const explDe=(c,p)=>{const ps=p?[p]:c.parcels;return [ps.join(', '),[...new Set(ps.map(x=>muniDe(c,x)).filter(Boolean))].join(', ')].filter(Boolean).join(', ')};
+const supPedazo=(c,p)=>{const ha=x=>{const d=c.pdata[x]||{};return num(d.hacult)||num(d.ha)||0};const v=p?ha(p):sum(c.parcels,ha);return v>0?Math.round(v*1000)/1000:''};
+function autoTrat(e){const id=e.target.id;if(!['t-p','t-do','t-sup'].includes(id))return;const $i=x=>document.getElementById(x),c=cur();if(!$i('t-sup'))return;
+ if(id==='t-p'){const p=$i('t-p').value;$i('t-sup').value=supPedazo(c,p);const f=$i('t-finca');if(f)f.value=explDe(c,p)}
+ const dc=dosisCant($i('t-do').value.trim(),num($i('t-sup').value));if(dc){$i('t-ct').value=Math.round(dc.cant*1000)/1000;$i('t-cu').value=dc.u}}
+document.addEventListener('input',autoTrat);document.addEventListener('change',autoTrat);
+const explHtml=(c,ult)=>`<details class="tm" data-od="expl"${od('expl')}><summary>👤 Datos de la explotación y del aplicador</summary><div>${EXPL.map(([k,l])=>k==='finca'?`<label style="display:block;margin-bottom:8px">${l} (pedazo y municipio)<input type="text" id="t-finca" readonly value="${esc(explDe(c,lastParcel))}"></label>`:`<label style="display:block;margin-bottom:8px">${l}<input type="text" maxlength="120" data-t="c" data-f="${k}" value="${esc(k==='codigo'?codExp(c):c[k]||'')}"></label>`+(k==='nifap'?`<label style="display:block;margin-bottom:8px">Aplicador<input id="t-ap" value="${esc(ult('apl'))}"></label><label style="display:block;margin-bottom:8px">Nº de carné<input id="t-cn" value="${esc(ult('carne'))}"></label>`:'')).join('')}</div></details>`;
 const pdfCard=c=>`<details class="card dd" data-od="pdf"${od('pdf')}><summary>📄 Cuaderno en PDF<small>Descargar en PDF o Excel</small></summary><div style="margin-top:12px"><button class="btn" style="width:100%" data-a="pdf">Descargar PDF</button><button class="btn o" style="width:100%;margin-top:8px" data-a="xls">Descargar Excel (modelo del Ministerio)</button></div></details>`;
 function vCampo(){ens(cur());
  return pdfCard(cur())+`<div class="seg">${[['abo','Abono'],['tra','T. Fitosanitarios']].map(([k,l])=>`<button type="button" data-a="campov" data-v="${k}" class="${k===campoV?'on':''}">${l}</button>`).join('')}</div>`+({abo:vAbo,tra:vTra}[campoV]||vAbo)()}
@@ -867,17 +879,17 @@ function vTra(){const c=ens(cur()),rows=[...c.tratas].sort((a,b)=>a.date<b.date?
  ${fitCard(c)}
  <div class="stats"><div class="st"><span>Tratamientos</span><b data-calc="tn"></b></div><div class="st"><span>Coste</span><b data-calc="ttr"></b></div></div>
  <div class="card"><h2>Apuntar tratamiento</h2><p class="mu" style="margin:-4px 0 10px">Apunta los datos del registro. Se guardan en tu cuenta y puedes descargarlos en CSV. Si apuntas aquí el coste, no lo repitas en Gastos.</p>
+ ${explHtml(c,ult)}
  <div class="g"><label>Fecha<input type="date" id="t-d" value="${lastDate||today()}"></label><label>Pedazo<select id="t-p">${parcelOpts(c,lastParcel,'Todas')}</select></label></div>
- <label>Producto (nombre comercial)${elegir(cur(),'prod',PRODUCTOS)}<input placeholder="…o escríbelo" id="t-pr" list="t-prods" autocomplete="off" data-enter="addt"></label><datalist id="t-prods">${prods.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+ <label>Producto (nombre comercial)${combo('t-pr','prod',PRODUCTOS.flatMap(x=>x[1]),'','Escribe o elige')}</label>
  <div class="g" style="margin-top:8px"><label>Nº de registro del producto<input id="t-reg" data-enter="addt"></label><label>Plaga o motivo<select id="t-pl">${opts(PLAGAS,'')}</select></label>
- <label>Dosis<input id="t-do" placeholder="Ej.: 2 L/ha" data-enter="addt"></label><label>Cantidad total<div class="row" style="gap:6px"><input id="t-ct" type="number" step="any" inputmode="decimal" placeholder="Auto" style="margin:0" data-enter="addt"><select id="t-cu" style="width:84px;margin:0"><option>L</option><option>ml</option><option>kg</option><option>g</option></select></div></label></div>
+ <label>Dosis<input id="t-do" placeholder="Ej.: 2 L/ha" data-enter="addt"></label><label>Cantidad total<div class="row" style="gap:6px"><input id="t-ct" type="number" step="any" inputmode="decimal" style="margin:0" data-enter="addt"><select id="t-cu" style="width:84px;margin:0"><option>L</option><option>ml</option><option>kg</option><option>g</option></select></div></label></div>
  <details class="tm"${hay?'':' open'}><summary>Más datos: equipo, aplicador, plazo de seguridad…</summary><div>
- <label>Equipo de aplicación (nº ROMA)${elegir(cur(),'equipo',[['Equipos habituales',EQUIPOS]])}<input placeholder="…o escríbelo (añade el nº ROMA)" id="t-eq" value="${esc(ult('equipo'))}" data-enter="addt"></label>
- <div class="g" style="margin-top:8px"><label>Aplicador<input id="t-ap" value="${esc(ult('apl'))}" data-enter="addt"></label><label>Nº de carné<input id="t-cn" value="${esc(ult('carne'))}" data-enter="addt"></label></div>
+ <label>Equipo de aplicación (nº ROMA)${combo('t-eq','equipo',EQUIPOS,ult('equipo'),'Escribe o elige')}</label>
+ <label style="display:block;margin-top:8px">Fecha de la última ITEAF<input type="date" data-t="c" data-f="iteafu" value="${esc(c.iteafu||'')}"></label>
  <label style="display:block;margin-top:8px">Asesor (nombre y nº ROPO, si lo hay)<input id="t-as" value="${esc(ult('asesor'))}" data-enter="addt"></label>
- <div class="g" style="margin-top:8px"><label>Plazo de seguridad (días)<input id="t-ps" type="number" inputmode="numeric" data-enter="addt"></label><label>Superficie (ha)<input id="t-sup" type="number" step="any" inputmode="decimal" placeholder="Auto" data-enter="addt"></label>
+ <div class="g" style="margin-top:8px"><label>Plazo de seguridad (días)<input id="t-ps" type="number" inputmode="numeric" data-enter="addt"></label><label>Superficie (ha)<input id="t-sup" type="number" step="any" inputmode="decimal" value="${supPedazo(c,lastParcel)}" data-enter="addt"></label>
  <label>Coste (€)<input id="t-am" type="number" step="any" inputmode="decimal" data-enter="addt"></label><label>Nota<input id="t-n" data-enter="addt"></label></div></div></details>
- ${explHtml(c)}
  <button class="btn" style="width:100%" data-a="addt">Apuntar tratamiento</button></div>
  <div class="card"><h2>Registro <span class="mu">· ${rows.length} tratamientos</span></h2>
  ${rows.length?rows.map(t=>trRow(c,t)).join('')+'<button class="btn o" style="width:100%;margin-top:10px" data-a="expt">📄 Descargar esta campaña (CSV)</button>'+(otras||rows.length?'<button class="btn o" style="width:100%;margin-top:8px" data-a="expa">📄 Descargar todas las campañas (CSV)</button>':''):'<div class="empty">Todavía no hay tratamientos.</div>'}</div>`}
