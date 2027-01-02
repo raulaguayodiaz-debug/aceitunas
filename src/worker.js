@@ -228,7 +228,8 @@ let tablas; // se crean una sola vez por instancia: menos consultas en cada peti
 const preparar = env => tablas || (tablas = env.DB.batch([
   env.DB.prepare('CREATE TABLE IF NOT EXISTS campanas (id TEXT PRIMARY KEY, data TEXT NOT NULL)'),
   env.DB.prepare('CREATE TABLE IF NOT EXISTS fallos (ip TEXT, t INTEGER)'),
-  env.DB.prepare('CREATE TABLE IF NOT EXISTS historial (id TEXT, dia TEXT, data TEXT NOT NULL, PRIMARY KEY (id, dia))')
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS historial (id TEXT, dia TEXT, data TEXT NOT NULL, PRIMARY KEY (id, dia))'),
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS tickets (id TEXT PRIMARY KEY, tipo TEXT NOT NULL, data BLOB NOT NULL)')
 ]).catch(e => { tablas = null; throw e; }));
 // Antes del primer cambio de cada día guarda cómo estaba la campaña. Se conservan 30 días.
 const guardarCopia = (env, id) => env.DB.batch([
@@ -512,18 +513,42 @@ export default {
       const b = await req.json().catch(() => ({}));
       const nombre = String(b.nombre || '').trim().slice(0, 60), po = Math.trunc(+b.po), pa = Math.trunc(+b.pa);
       if (!nombre || !(po > 0 && po < 100000) || !(pa > 0 && pa < 100000)) return json({ ok: false, error: 'Faltan el nombre, el polígono o la parcela' }, 400);
-      const ref = delSecreto(env)[0] || {};
-      const def = { nombre, pr: +ref.pr || 23, mu: +ref.mu || 2, ag: 0, zo: 0, po, pa };
+      const pr = Math.trunc(+b.pr), mu = Math.trunc(+b.mu), ag = Math.trunc(+b.ag) || 0, zo = Math.trunc(+b.zo) || 0;
+      if (!(pr > 0 && pr < 100) || !(mu > 0 && mu < 1000)) return json({ ok: false, error: 'Faltan la provincia o el municipio' }, 400);
+      const def = { nombre, pr, mu, ag, zo, po, pa };
       let sg;
       try { sg = (await Geo.sigpac(def)).resumen; } catch (e) { return json({ ok: false, error: 'SIGPAC no ha devuelto esa parcela: ' + String(e.message).slice(0, 120) }, 502); }
       await filasExtra(env);
       await env.DB.prepare('INSERT OR REPLACE INTO extras VALUES (?, ?)').bind(nombre, JSON.stringify(def)).run();
+      await filasGeo(env); await env.DB.prepare('DELETE FROM geo WHERE nombre=?').bind(nombre).run(); // puede haber cambiado de sitio
       try { await actualizarParcela(env, nombre); } catch (e) { console.warn('parcelas:', e.message); }
       return json({ ok: true, sup: sg.sup, ref: `${def.pr}/${def.mu} · Pol. ${po} · Parc. ${pa}` });
     }
     if (p === '/api/actualizar-parcelas') {
       try { return json({ ok: true, ...(await actualizarParcela(env)) }); }
       catch (e) { return json({ ok: false, error: e.message }, 502); }
+    }
+    // Tickets de la almazara: foto o PDF, guardados en D1.
+    if (p === '/api/tickets' && req.method === 'POST') {
+      if (+req.headers.get('content-length') > 1_800_000) return json({ error: 'grande' }, 413);
+      const buf = await req.arrayBuffer(), h = new Uint8Array(buf.slice(0, 4));
+      if (buf.byteLength > 1_800_000) return json({ error: 'grande' }, 413);
+      // Se mira el contenido real, no lo que diga la cabecera.
+      const tipo = h[0] === 0xff && h[1] === 0xd8 ? 'image/jpeg' : h[0] === 0x89 && h[1] === 0x50 ? 'image/png' : h[0] === 0x25 && h[1] === 0x50 && h[2] === 0x44 && h[3] === 0x46 ? 'application/pdf' : '';
+      if (!tipo) return json({ error: 'tipo' }, 415);
+      const id = crypto.randomUUID();
+      await env.DB.prepare('INSERT INTO tickets VALUES (?, ?, ?)').bind(id, tipo, buf).run();
+      return json({ id });
+    }
+    const tk = p.match(/^\/api\/tickets\/([0-9a-f-]{36})$/);
+    if (tk && req.method === 'GET') {
+      const r = await env.DB.prepare('SELECT tipo, data FROM tickets WHERE id=?').bind(tk[1]).first();
+      if (!r) return json({ error: 'no-existe' }, 404);
+      return new Response(new Uint8Array(r.data), { headers: { 'content-type': r.tipo, 'content-disposition': `inline; filename="ticket.${r.tipo === 'application/pdf' ? 'pdf' : r.tipo === 'image/png' ? 'png' : 'jpg'}"`, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } });
+    }
+    if (tk && req.method === 'DELETE') {
+      await env.DB.prepare('DELETE FROM tickets WHERE id=?').bind(tk[1]).run();
+      return json({});
     }
     if (p === '/api/copias') {
       const { results } = await env.DB.prepare('SELECT DISTINCT dia FROM historial ORDER BY dia DESC').all();
